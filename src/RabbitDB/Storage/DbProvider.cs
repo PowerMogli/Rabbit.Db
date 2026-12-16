@@ -106,7 +106,7 @@ namespace RabbitDB.Storage
         /// </summary>
         public void CreateConnection()
         {
-            if (DbTransaction != null)
+            if (InTransactionMode())
             {
                 DbConnection = DbTransaction.Connection;
             }
@@ -226,14 +226,27 @@ namespace RabbitDB.Storage
         }
 
         /// <summary>
-        ///     The in transaction mode.
+        ///     Whether a transaction is running. The caller ends it (Commit, Rollback, Dispose); the provider then forgets it.
         /// </summary>
         /// <returns>
         ///     The <see cref="bool" />.
         /// </returns>
-        private bool InTransactionMode()
+        protected bool InTransactionMode()
         {
-            return DbTransaction?.Connection != null;
+            try
+            {
+                if (DbTransaction?.Connection != null)
+                {
+                    return true;
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                // Npgsql throws for a disposed transaction where SqlClient returns no connection.
+            }
+
+            DbTransaction = null;
+            return false;
         }
 
         #endregion

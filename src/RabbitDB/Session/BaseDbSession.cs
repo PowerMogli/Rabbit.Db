@@ -17,7 +17,6 @@ using RabbitDB.Contracts.Query;
 using RabbitDB.Contracts.Reader;
 using RabbitDB.Contracts.Session;
 using RabbitDB.Contracts.Storage;
-using RabbitDB.Schema;
 using RabbitDB.SqlDialect;
 using RabbitDB.Storage;
 
@@ -173,8 +172,6 @@ namespace RabbitDB.Session
             }
 
             SqlDialect.Dispose();
-
-            DbSchemaAllocator.SchemaReader.Dispose();
 
             Disposed = true;
         }

@@ -6,13 +6,6 @@ namespace RabbitDbTests.Characterization;
 
 public sealed class ChangeTrackingTests
 {
-    // Checked with both bugs patched in a throwaway copy: all five tests then pass, so the tracking itself works.
-    private const string EntityApiBroken =
-        "Known bugs: (1) since 0241f93 Entity's public state properties (IsForDeletion, IsForInsert, IsForUpdate, EntityInfo) "
-        + "are mapped as columns, so mapping any Entity type throws TableInfoException; (2) the first Load() of a type then throws "
-        + "NullReferenceException, because DbSchemaReader.ReadSchema disposes the dialect it shares with the session. "
-        + "Remove this skip when both are fixed.";
-
     private readonly DatabaseFixture _db;
 
     public ChangeTrackingTests(DatabaseFixture db)
@@ -21,7 +14,7 @@ public sealed class ChangeTrackingTests
         _db.ResetData();
     }
 
-    [Fact(Skip = EntityApiBroken)]
+    [Fact]
     public void Hashed_LoadChangePersist_WritesChange()
     {
         int id = _db.InsertCustomer("Anna", "Berlin", 30, true);
@@ -36,7 +29,7 @@ public sealed class ChangeTrackingTests
         Assert.Equal("Annabel", _db.CustomerName(id));
     }
 
-    [Fact(Skip = EntityApiBroken)]
+    [Fact]
     public void Hashed_ValueChangedBack_PersistsNothing()
     {
         int id = _db.InsertCustomer("Anna", "Berlin", 30, true);
@@ -49,7 +42,7 @@ public sealed class ChangeTrackingTests
         Assert.False(customer.PersistChanges());
     }
 
-    [Fact(Skip = EntityApiBroken)]
+    [Fact]
     public void Notified_LoadChangePersist_WritesChange()
     {
         int id = _db.InsertCustomer("Anna", "Berlin", 30, true);
@@ -64,7 +57,7 @@ public sealed class ChangeTrackingTests
         Assert.Equal("Annabel", _db.CustomerName(id));
     }
 
-    [Fact(Skip = EntityApiBroken)]
+    [Fact]
     public void Notified_ValueChangedBack_PersistsNothing()
     {
         int id = _db.InsertCustomer("Anna", "Berlin", 30, true);
@@ -77,7 +70,7 @@ public sealed class ChangeTrackingTests
         Assert.False(customer.PersistChanges());
     }
 
-    [Fact(Skip = EntityApiBroken)]
+    [Fact]
     public void MarkForDeletion_PersistChanges_DeletesRow()
     {
         int id = _db.InsertCustomer("Anna", "Berlin", 30, true);

@@ -43,11 +43,13 @@ namespace RabbitDB.SqlDialect
         {
             SqlDialect sqlDialect = null;
 
+            // The schema reader gets a dialect of its own: it closes its connection after each read,
+            // which must not close the connection (or end the command) of the session that triggered the read.
             switch (dbEngine)
             {
                 case DbEngine.SqlServer:
                     sqlDialect = new MsSqlDialect(new SqlDbProvider(connectionString));
-                    DbSchemaAllocator.SchemaReader = new SqlDbSchemaReader(sqlDialect);
+                    DbSchemaAllocator.SchemaReader = new SqlDbSchemaReader(new MsSqlDialect(new SqlDbProvider(connectionString)));
                     break;
                 case DbEngine.SqlServerCe:
                     break;
@@ -55,7 +57,7 @@ namespace RabbitDB.SqlDialect
                     break;
                 case DbEngine.PostgreSql:
                     sqlDialect = new PostgreSqlDialect(new PostgresDbProvider(connectionString));
-                    DbSchemaAllocator.SchemaReader = new PostgreSqlDbSchemaReader(sqlDialect);
+                    DbSchemaAllocator.SchemaReader = new PostgreSqlDbSchemaReader(new PostgreSqlDialect(new PostgresDbProvider(connectionString)));
                     break;
                 case DbEngine.Oracle:
                     break;

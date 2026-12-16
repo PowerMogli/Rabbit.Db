@@ -106,11 +106,13 @@ public sealed class DatabaseFixture : IAsyncLifetime
             Execute("CREATE TABLE dbo.Customer (Id int IDENTITY(1,1) NOT NULL PRIMARY KEY, Name nvarchar(100) NOT NULL, "
                     + "City nvarchar(100) NULL, Age int NOT NULL, IsActive bit NOT NULL)");
             Execute("CREATE PROCEDURE dbo.SetCustomerName @Id int, @Name nvarchar(100) AS UPDATE dbo.Customer SET Name = @Name WHERE Id = @Id");
+            Execute("CREATE TABLE dbo.Ticket (Id int IDENTITY(1,1) NOT NULL PRIMARY KEY, Title nvarchar(100) NOT NULL)");
         }
         else
         {
             Execute("CREATE TABLE \"Customer\" (\"Id\" serial PRIMARY KEY, \"Name\" varchar(100) NOT NULL, "
                     + "\"City\" varchar(100) NULL, \"Age\" integer NOT NULL, \"IsActive\" boolean NOT NULL)");
+            Execute("CREATE TABLE \"Ticket\" (\"Id\" integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, \"Title\" varchar(100) NOT NULL)");
         }
     }
 
