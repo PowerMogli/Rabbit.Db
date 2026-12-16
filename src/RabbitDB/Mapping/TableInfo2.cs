@@ -10,8 +10,6 @@ namespace RabbitDB.Mapping
 {
     using System;
 
-    using RabbitDB.Schema;
-
     /// <summary>
     /// The table info.
     /// </summary>
@@ -22,27 +20,9 @@ namespace RabbitDB.Mapping
         #region Properties
 
         /// <summary>
-        /// Gets the get table info.
+        /// Gets the get table info. Its DbTable stays null until a session used the type (see BaseDbSession.Prepare).
         /// </summary>
-        internal static TableInfo GetTableInfo
-        {
-            get
-            {
-                if (InternalTableInfo != null)
-                {
-                    return InternalTableInfo;
-                }
-
-                InternalTableInfo = GetInternalTableInfo(typeof(T));
-                if (InternalTableInfo == null)
-                {
-                    return null;
-                }
-
-                InternalTableInfo.DbTable = DbSchemaAllocator<T>.DbTable;
-                return InternalTableInfo;
-            }
-        }
+        internal static TableInfo GetTableInfo => InternalTableInfo ?? (InternalTableInfo = GetInternalTableInfo(typeof(T)));
 
         /// <summary>
         /// Gets or sets the internal table info.

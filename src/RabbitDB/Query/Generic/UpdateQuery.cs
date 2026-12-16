@@ -69,14 +69,14 @@ namespace RabbitDB.Query.Generic
         /// </exception>
         public IDbCommand Compile(ISqlDialect sqlDialect)
         {
-            object[] valuesToUpdate = new EntityArgumentsReader().GetEntityArguments(_entity, TableInfo<TEntity>.GetTableInfo);
+            object[] valuesToUpdate = new EntityArgumentsReader().GetEntityArguments(_entity, TableInfo<TEntity>.GetTableInfo, includePrimaryKeys: false);
 
             if (valuesToUpdate == null || valuesToUpdate.Length <= 0)
             {
                 throw new InvalidOperationException("Entity had no properties provided!");
             }
 
-            Tuple<string, QueryParameterCollection> result = _entity.PrepareForUpdate(valuesToUpdate[0] as KeyValuePair<string, object>[]);
+            Tuple<string, QueryParameterCollection> result = _entity.PrepareForUpdate(sqlDialect, valuesToUpdate[0] as KeyValuePair<string, object>[]);
 
             SqlQuery sqlQuery = new SqlQuery(result.Item1, result.Item2);
 

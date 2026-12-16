@@ -44,7 +44,7 @@ namespace RabbitDB.Query
         /// <param name="size">
         ///     The size.
         /// </param>
-        internal QueryParameter(string name, DbType dbType, object value, int size = -1)
+        internal QueryParameter(string name, DbType? dbType, object value, int size = -1)
         {
             Name = name;
             DbType = dbType;
@@ -59,16 +59,16 @@ namespace RabbitDB.Query
         #region  Properties
 
         /// <summary>
-        ///     Gets the db type.
+        ///     Gets the db type; null leaves it to the driver (a NULL value has no type to read).
         /// </summary>
-        internal DbType DbType { get; }
+        internal DbType? DbType { get; }
 
-        internal bool IsInvalid => ((DbType == DbType.AnsiString
-                                     || DbType == DbType.AnsiStringFixedLength
-                                     || DbType == DbType.String
-                                     || DbType == DbType.StringFixedLength)
+        internal bool IsInvalid => (DbType is System.Data.DbType.AnsiString
+                                        or System.Data.DbType.AnsiStringFixedLength
+                                        or System.Data.DbType.String
+                                        or System.Data.DbType.StringFixedLength)
                                     && Size > 0
-                                    && (Value is string && ((string)Value).Length > Size));
+                                    && (Value is string && ((string)Value).Length > Size);
 
         /// <summary>
         ///     Gets the name.
@@ -135,11 +135,19 @@ namespace RabbitDB.Query
 
             bool isColumn = tableInfo != null && tableInfo.IsColumn(keyValuePair.Key);
 
+            DbType? dbType = null;
+            if (isColumn)
+            {
+                dbType = tableInfo.ConvertToDbType(keyValuePair.Key);
+            }
+            else if (argumentType != null)
+            {
+                dbType = TypeConverter.ToDbType(argumentType);
+            }
+
             return new QueryParameter(
                 keyValuePair.Key,
-                isColumn
-                    ? tableInfo.ConvertToDbType(keyValuePair.Key)
-                    : TypeConverter.ToDbType(argumentType),
+                dbType,
                 EvaluateParameterValue(tableInfo, keyValuePair),
                 isColumn
                     ? tableInfo.GetColumnSize(keyValuePair.Key)
@@ -160,13 +168,19 @@ namespace RabbitDB.Query
         /// </returns>
         internal static QueryParameter CreateFromRegular(int index, object[] arguments)
         {
+            string name = index.ToString(CultureInfo.InvariantCulture);
+            if (arguments[index] == null)
+            {
+                return new QueryParameter(name, null, DBNull.Value);
+            }
+
             Type argumentType = arguments[index].GetType();
             if (argumentType.IsEnum)
             {
                 argumentType = typeof(int);
             }
 
-            return new QueryParameter(index.ToString(CultureInfo.InvariantCulture), TypeConverter.ToDbType(argumentType), arguments[index]);
+            return new QueryParameter(name, TypeConverter.ToDbType(argumentType), arguments[index]);
         }
 
         #endregion

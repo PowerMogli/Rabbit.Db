@@ -61,8 +61,12 @@ namespace RabbitDB.Mapping
                 {
                     { typeof(string), DbType.AnsiString }, 
                     { typeof(char), DbType.AnsiStringFixedLength }, 
-                    { typeof(DateTime), DbType.DateTime }, 
-                    { typeof(DateTime?), DbType.DateTime }, 
+                    // DateTime2: Npgsql maps DbType.DateTime to timestamptz (refuses unspecified DateTimes), and SQL Server's
+                    // datetime rounds to 1/300 s, so it misses datetime2 values.
+                    // shortcut: a value takes its type from the CLR type, not the column; against a legacy SQL Server datetime column
+                    // a value off the 1/300 s grid misses by up to 3 ms. Upgrade: pass the column's DbType from ExpressionWriter.
+                    { typeof(DateTime), DbType.DateTime2 },
+                    { typeof(DateTime?), DbType.DateTime2 },
                     { typeof(int), DbType.Int32 }, 
                     { typeof(int?), DbType.Int32 }, 
                     { typeof(long), DbType.Int64 }, 

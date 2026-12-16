@@ -87,12 +87,15 @@ namespace RabbitDB.Query
         private static void DealWithSpecialParameterValues(
             IDbDataParameter parameter,
             object value,
-            DbType dbType,
+            DbType? dbType,
             int? size)
         {
             Type valueType = value.GetType();
 
-            parameter.DbType = dbType;
+            if (dbType.HasValue)
+            {
+                parameter.DbType = dbType.Value;
+            }
 
             if (dbType == DbType.AnsiString
                 || dbType == DbType.AnsiStringFixedLength

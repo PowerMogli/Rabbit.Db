@@ -16,7 +16,6 @@ using System.Data;
 using System.Linq;
 using System.Linq.Expressions;
 
-using RabbitDB.Caching;
 using RabbitDB.Contracts;
 using RabbitDB.Contracts.Reader;
 using RabbitDB.Mapping;
@@ -135,7 +134,7 @@ namespace RabbitDB.Entity
 
             foreach (TEntity entity in this)
             {
-                EntityInfoCacheManager.RemoveFor(entity);
+                entity.EntityInfo?.Dispose();
             }
 
             _entityCollection.Clear();

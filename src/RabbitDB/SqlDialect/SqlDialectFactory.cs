@@ -43,13 +43,10 @@ namespace RabbitDB.SqlDialect
         {
             SqlDialect sqlDialect = null;
 
-            // The schema reader gets a dialect of its own: it closes its connection after each read,
-            // which must not close the connection (or end the command) of the session that triggered the read.
             switch (dbEngine)
             {
                 case DbEngine.SqlServer:
                     sqlDialect = new MsSqlDialect(new SqlDbProvider(connectionString));
-                    DbSchemaAllocator.SchemaReader = new SqlDbSchemaReader(new MsSqlDialect(new SqlDbProvider(connectionString)));
                     break;
                 case DbEngine.SqlServerCe:
                     break;
@@ -57,7 +54,6 @@ namespace RabbitDB.SqlDialect
                     break;
                 case DbEngine.PostgreSql:
                     sqlDialect = new PostgreSqlDialect(new PostgresDbProvider(connectionString));
-                    DbSchemaAllocator.SchemaReader = new PostgreSqlDbSchemaReader(new PostgreSqlDialect(new PostgresDbProvider(connectionString)));
                     break;
                 case DbEngine.Oracle:
                     break;
@@ -68,6 +64,24 @@ namespace RabbitDB.SqlDialect
             }
 
             return sqlDialect;
+        }
+
+        /// <summary>
+        ///     Creates a schema reader for the database, or null for an engine without one.
+        ///     It gets a dialect and connection of its own: it closes its connection after reading,
+        ///     which must not close the connection (or end the command) of the session that triggered the read.
+        /// </summary>
+        internal static DbSchemaReader CreateSchemaReader(DbEngine dbEngine, string connectionString)
+        {
+            switch (dbEngine)
+            {
+                case DbEngine.SqlServer:
+                    return new SqlDbSchemaReader(new MsSqlDialect(new SqlDbProvider(connectionString)));
+                case DbEngine.PostgreSql:
+                    return new PostgreSqlDbSchemaReader(new PostgreSqlDialect(new PostgresDbProvider(connectionString)));
+                default:
+                    return null;
+            }
         }
 
         #endregion

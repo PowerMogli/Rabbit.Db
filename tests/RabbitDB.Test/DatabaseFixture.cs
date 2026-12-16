@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Data.Common;
 using System.Threading.Tasks;
 using DotNet.Testcontainers.Containers;
@@ -14,7 +15,7 @@ using Xunit;
 namespace RabbitDbTests;
 
 // One database engine per test process (RABBITDB_TEST_ENGINE=SqlServer|PostgreSql, default SqlServer):
-// RabbitDB caches mapping and SQL per entity type, so one process cannot serve both engines.
+// RabbitDB reads an entity type's schema once per process, so one process cannot serve both engines with the same types.
 public sealed class DatabaseFixture : IAsyncLifetime
 {
     private const string ModelNamespace = "RabbitDbTests.Model.*";
@@ -107,12 +108,16 @@ public sealed class DatabaseFixture : IAsyncLifetime
                     + "City nvarchar(100) NULL, Age int NOT NULL, IsActive bit NOT NULL)");
             Execute("CREATE PROCEDURE dbo.SetCustomerName @Id int, @Name nvarchar(100) AS UPDATE dbo.Customer SET Name = @Name WHERE Id = @Id");
             Execute("CREATE TABLE dbo.Ticket (Id int IDENTITY(1,1) NOT NULL PRIMARY KEY, Title nvarchar(100) NOT NULL)");
+            Execute("CREATE TABLE dbo.Country (Code nvarchar(2) NOT NULL PRIMARY KEY, Name nvarchar(100) NOT NULL)");
+            Execute("CREATE TABLE dbo.Meeting (Id int IDENTITY(1,1) NOT NULL PRIMARY KEY, Title nvarchar(100) NOT NULL, StartsAt datetime2 NOT NULL)");
         }
         else
         {
             Execute("CREATE TABLE \"Customer\" (\"Id\" serial PRIMARY KEY, \"Name\" varchar(100) NOT NULL, "
                     + "\"City\" varchar(100) NULL, \"Age\" integer NOT NULL, \"IsActive\" boolean NOT NULL)");
             Execute("CREATE TABLE \"Ticket\" (\"Id\" integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, \"Title\" varchar(100) NOT NULL)");
+            Execute("CREATE TABLE \"Country\" (\"Code\" varchar(2) PRIMARY KEY, \"Name\" varchar(100) NOT NULL)");
+            Execute("CREATE TABLE \"Meeting\" (\"Id\" serial PRIMARY KEY, \"Title\" varchar(100) NOT NULL, \"StartsAt\" timestamp NOT NULL)");
         }
     }
 
@@ -133,6 +138,12 @@ public sealed class DatabaseFixture : IAsyncLifetime
             DbParameter parameter = command.CreateParameter();
             parameter.ParameterName = "@p" + i;
             parameter.Value = arguments[i] ?? DBNull.Value;
+            if (arguments[i] is DateTime)
+            {
+                // SqlClient would send datetime, which rounds to 1/300 s.
+                parameter.DbType = DbType.DateTime2;
+            }
+
             command.Parameters.Add(parameter);
         }
 

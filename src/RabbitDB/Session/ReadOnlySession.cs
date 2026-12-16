@@ -129,6 +129,8 @@ namespace RabbitDB.Session
         /// </returns>
         public TEntity GetEntity<TEntity>(Expression<Func<TEntity, bool>> condition)
         {
+            Prepare<TEntity>();
+
             IEntitySet<TEntity> objectSet = ((IBaseDbSession)this).GetEntitySet<TEntity>(new ExpressionQuery<TEntity>(condition));
 
             return objectSet.FirstOrDefault();
@@ -170,6 +172,8 @@ namespace RabbitDB.Session
                 throw new PrimaryKeyException("No primary Keys provided!");
             }
 
+            Prepare<TEntity>();
+
             IEntitySet<TEntity> entitySet = ((IBaseDbSession)this).GetEntitySet<TEntity>(new SqlQuery<TEntity>(primaryKeys));
 
             return entitySet.SingleOrDefault();
@@ -195,6 +199,8 @@ namespace RabbitDB.Session
         /// </returns>
         public IEntityReader<TEntity> GetEntityReader<TEntity>(string sql, params object[] arguments)
         {
+            Prepare<TEntity>();
+
             return ((IBaseDbSession)this).GetEntityReader<TEntity>(new SqlQuery<TEntity>(sql, QueryParameterCollection.Create<TEntity>(arguments)));
         }
 
@@ -215,6 +221,8 @@ namespace RabbitDB.Session
         /// </returns>
         public IEntityReader<TEntity> GetEntityReader<TEntity>(Expression<Func<TEntity, bool>> condition)
         {
+            Prepare<TEntity>();
+
             return ((IBaseDbSession)this).GetEntityReader<TEntity>(new ExpressionQuery<TEntity>(condition));
         }
 
@@ -232,6 +240,8 @@ namespace RabbitDB.Session
         /// </returns>
         public IEntityReader<TEntity> GetEntityReader<TEntity>()
         {
+            Prepare<TEntity>();
+
             TableInfo tableInfo = TableInfo<TEntity>.GetTableInfo;
 
             SelectSqlBuilder sqlBuilder = new SelectSqlBuilder(SqlDialect, tableInfo);
@@ -259,6 +269,8 @@ namespace RabbitDB.Session
         /// </returns>
         public IEntitySet<TEntity> GetEntitySet<TEntity>(string sql, params object[] arguments)
         {
+            Prepare<TEntity>();
+
             return ((IBaseDbSession)this).GetEntitySet<TEntity>(new SqlQuery<TEntity>(sql, QueryParameterCollection.Create<TEntity>(arguments)));
         }
 
@@ -279,6 +291,8 @@ namespace RabbitDB.Session
         /// </returns>
         public IEntitySet<TEntity> GetEntitySet<TEntity>(Expression<Func<TEntity, bool>> condition)
         {
+            Prepare<TEntity>();
+
             return ((IBaseDbSession)this).GetEntitySet<TEntity>(new ExpressionQuery<TEntity>(condition));
         }
 
@@ -296,6 +310,8 @@ namespace RabbitDB.Session
         /// </returns>
         public IEntitySet<TEntity> GetEntitySet<TEntity>()
         {
+            Prepare<TEntity>();
+
             TableInfo tableInfo = TableInfo<TEntity>.GetTableInfo;
 
             SelectSqlBuilder sqlBuilder = new SelectSqlBuilder(SqlDialect, tableInfo);

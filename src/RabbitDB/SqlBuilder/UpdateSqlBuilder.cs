@@ -47,7 +47,7 @@ namespace RabbitDB.SqlBuilder
         /// <param name="arguments">
         ///     The arguments.
         /// </param>
-        internal UpdateSqlBuilder(SqlDialect.SqlDialect sqlDialect, TableInfo tableInfo, KeyValuePair<string, object>[] arguments)
+        internal UpdateSqlBuilder(ISqlDialect sqlDialect, TableInfo tableInfo, KeyValuePair<string, object>[] arguments)
             : base(sqlDialect, tableInfo)
         {
             _arguments = arguments;

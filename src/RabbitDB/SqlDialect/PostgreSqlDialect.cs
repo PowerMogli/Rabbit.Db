@@ -87,18 +87,15 @@ namespace RabbitDB.SqlDialect
         ///     The table info.
         /// </param>
         /// <returns>
-        ///     The <see cref="string" />.
+        ///     The <see cref="string" />: empty for a table without autonumber column, whose key the caller sets.
         /// </returns>
         public override string ResolveScopeIdentity(ITableInfo tableInfo)
         {
             IPropertyInfo propertyInfo = tableInfo.Columns.FirstOrDefault(column => column.ColumnAttribute.AutoNumber);
 
-            if (propertyInfo != null)
-            {
-                return string.Format(ScopeIdentity, SqlCharacters.EscapeName(propertyInfo.ColumnAttribute.ColumnName));
-            }
-
-            throw new InvalidOperationException("No column with autonumber functionality found.");
+            return propertyInfo != null
+                ? string.Format(ScopeIdentity, SqlCharacters.EscapeName(propertyInfo.ColumnAttribute.ColumnName))
+                : string.Empty;
         }
 
         #endregion

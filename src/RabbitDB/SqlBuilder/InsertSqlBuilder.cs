@@ -11,6 +11,7 @@
 
 using System.Text;
 
+using RabbitDB.Contracts.SqlDialect;
 using RabbitDB.Mapping;
 
 #endregion
@@ -33,7 +34,7 @@ namespace RabbitDB.SqlBuilder
         /// <param name="tableInfo">
         ///     The table info.
         /// </param>
-        public InsertSqlBuilder(SqlDialect.SqlDialect sqlDialect, TableInfo tableInfo)
+        public InsertSqlBuilder(ISqlDialect sqlDialect, TableInfo tableInfo)
             : base(sqlDialect, tableInfo)
         {
         }

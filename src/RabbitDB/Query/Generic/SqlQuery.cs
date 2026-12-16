@@ -90,7 +90,7 @@ namespace RabbitDB.Query.Generic
         {
             if (_primaryKeys != null)
             {
-                PrepareSqlStatement();
+                Sql = SqlBuilder<TEntity>.SelectStatement(sqlDialect);
             }
 
             PrepareArguments();
@@ -126,14 +126,6 @@ namespace RabbitDB.Query.Generic
             }
 
             Arguments.AddRange(_primaryKeys);
-        }
-
-        /// <summary>
-        ///     The prepare sql statement.
-        /// </summary>
-        private void PrepareSqlStatement()
-        {
-            Sql = SqlBuilder<TEntity>.SelectStatement;
         }
 
         #endregion

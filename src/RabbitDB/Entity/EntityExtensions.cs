@@ -12,10 +12,11 @@
 using System;
 using System.Data;
 
-using RabbitDB.Caching;
+using RabbitDB.ChangeTracing;
 using RabbitDB.Contracts.Entity;
 using RabbitDB.Contracts.Reader;
 using RabbitDB.Contracts.Session;
+using RabbitDB.Entity.Entity;
 using RabbitDB.Query;
 using RabbitDB.Session;
 using RabbitDB.Storage;
@@ -163,7 +164,7 @@ namespace RabbitDB.Entity
         {
             if (entity.EntityInfo == null)
             {
-                entity.EntityInfo = EntityInfoCacheManager.GetEntityInfo(entity);
+                entity.EntityInfo = new EntityInfo(ChangeTracingFactory.Create(entity));
             }
 
             if (entity.EntityInfo.EntityState == EntityState.Loaded)
