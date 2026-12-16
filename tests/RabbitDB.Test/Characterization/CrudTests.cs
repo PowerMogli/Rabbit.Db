@@ -72,18 +72,15 @@ public sealed class CrudTests
     [Fact]
     public void GetEntitySet_FiltersOnBoolComparison()
     {
-        Assert.SkipUnless(_db.IsSqlServer, "Known bug: a bool constant is written as 1/0, and PostgreSQL has no boolean = integer operator. "
-                                           + "Remove this skip when fixing.");
         int anna = _db.InsertCustomer("Anna", "Berlin", 30, true);
-        _db.InsertCustomer("Ben", null, 41, false);
+        int ben = _db.InsertCustomer("Ben", null, 41, false);
         _db.InsertCustomer("Cara", "Hamburg", 25, true);
 
         Assert.Equal(new[] { anna }, Ids(x => x.IsActive == true && x.Age > 26));
+        Assert.Equal(new[] { ben }, Ids(x => !x.IsActive));
     }
 
-    // When fixing, cover int[] as well: C# 14 binds array.Contains to MemoryExtensions (span), not Enumerable.
-    [Fact(Skip = "Known bug: Contains() writes 'col in (@n)' and passes the whole list as one parameter (no IN-list expansion), "
-                 + "so QueryParameter throws \"List`1 doesn't have a matching DbType configured\". Remove this skip when fixing.")]
+    [Fact]
     public void GetEntitySet_FiltersWithListContains()
     {
         int anna = _db.InsertCustomer("Anna", "Berlin", 30, true);
@@ -92,6 +89,27 @@ public sealed class CrudTests
         List<int> wanted = new List<int> { anna, cara };
 
         Assert.Equal(new[] { anna, cara }, Ids(x => wanted.Contains(x.Id)));
+    }
+
+    // C# 14 binds array.Contains to MemoryExtensions.Contains (a span), not to Enumerable.Contains.
+    [Fact]
+    public void GetEntitySet_FiltersWithArrayContains()
+    {
+        int anna = _db.InsertCustomer("Anna", "Berlin", 30, true);
+        _db.InsertCustomer("Ben", null, 41, false);
+        int cara = _db.InsertCustomer("Cara", "Hamburg", 25, true);
+        int[] wanted = { anna, cara };
+
+        Assert.Equal(new[] { anna, cara }, Ids(x => wanted.Contains(x.Id)));
+    }
+
+    [Fact]
+    public void GetEntitySet_EmptyListContains_ReturnsNoRows()
+    {
+        _db.InsertCustomer("Anna", "Berlin", 30, true);
+        List<int> wanted = new List<int>();
+
+        Assert.Empty(Ids(x => wanted.Contains(x.Id)));
     }
 
     [Fact]

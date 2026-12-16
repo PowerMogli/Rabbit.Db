@@ -140,17 +140,14 @@ namespace RabbitDB.Session
         /// <param name="primaryKey">
         ///     The primary key.
         /// </param>
-        /// <param name="additionalPredicate">
-        ///     The additional predicate.
-        /// </param>
         /// <typeparam name="TEntity">
         /// </typeparam>
         /// <returns>
         ///     The <see cref="TEntity" />.
         /// </returns>
-        public TEntity GetEntity<TEntity>(object primaryKey, string additionalPredicate = null)
+        public TEntity GetEntity<TEntity>(object primaryKey)
         {
-            return GetEntity<TEntity>(new[] { primaryKey }, additionalPredicate);
+            return GetEntity<TEntity>(new[] { primaryKey });
         }
 
         /// <summary>
@@ -159,9 +156,6 @@ namespace RabbitDB.Session
         /// <param name="primaryKeys">
         ///     The primary keys.
         /// </param>
-        /// <param name="additionalPredicate">
-        ///     The additional predicate.
-        /// </param>
         /// <typeparam name="TEntity">
         /// </typeparam>
         /// <returns>
@@ -169,14 +163,14 @@ namespace RabbitDB.Session
         /// </returns>
         /// <exception cref="PrimaryKeyException">
         /// </exception>
-        public TEntity GetEntity<TEntity>(object[] primaryKeys, string additionalPredicate = null)
+        public TEntity GetEntity<TEntity>(object[] primaryKeys)
         {
             if (primaryKeys == null || primaryKeys.Length == 0)
             {
                 throw new PrimaryKeyException("No primary Keys provided!");
             }
 
-            IEntitySet<TEntity> entitySet = ((IBaseDbSession)this).GetEntitySet<TEntity>(new SqlQuery<TEntity>(primaryKeys, additionalPredicate));
+            IEntitySet<TEntity> entitySet = ((IBaseDbSession)this).GetEntitySet<TEntity>(new SqlQuery<TEntity>(primaryKeys));
 
             return entitySet.SingleOrDefault();
         }

@@ -220,32 +220,20 @@ namespace RabbitDB.Expressions
         /// </exception>
         protected override Expression VisitConstant(ConstantExpression node)
         {
-            IQueryable queryable = node.Value as IQueryable;
+            if (node.Value is IQueryable)
+            {
+                return node;
+            }
 
-            if (queryable == null && node.Value == null)
+            if (node.Value == null)
             {
                 _sqlBuilder.Append("NULL");
+                return node;
             }
-            else if (queryable == null)
-            {
-                switch (Type.GetTypeCode(node.Value.GetType()))
-                {
-                    case TypeCode.Boolean:
-                        _sqlBuilder.Append(((bool)node.Value)
-                            ? 1
-                            : 0);
-                        break;
-                    case TypeCode.DateTime:
-                    case TypeCode.String:
-                        _sqlBuilder.AppendFormat("'{0}'", node.Value);
-                        break;
-                    case TypeCode.Object:
-                        throw new NotSupportedException($"The constant for '{node.Value}' is not supported");
-                    default:
-                        _sqlBuilder.Append(node.Value);
-                        break;
-                }
-            }
+
+            // Every value goes as a parameter: no quoting rules, and bool stays bool (PostgreSQL has no boolean = integer).
+            _sqlBuilder.Append("@" + _parameterCollection.NextIndex);
+            _parameterCollection.Add(node.Value);
 
             return node;
         }
@@ -371,29 +359,46 @@ namespace RabbitDB.Expressions
         /// </exception>
         private void HandleContains(MethodCallExpression meth)
         {
-            IList list;
-            var pIdx = 1;
+            Expression listExpression = meth.Arguments.Count == 1 ? meth.Object : meth.Arguments[0];
+            int pIdx = meth.Arguments.Count == 1 ? 0 : 1;
 
-            if (meth.Arguments.Count == 1)
+            // C# 14 binds array.Contains(x) to MemoryExtensions.Contains(span, x): read the array the span wraps.
+            if (listExpression is MethodCallExpression { Method.Name: "op_Implicit" } conversion && IsSpan(conversion.Type))
             {
-                list = meth.Object.GetValue() as IList;
-                pIdx = 0;
-            }
-            else
-            {
-                list = meth.Arguments[0].GetValue() as IList;
+                listExpression = conversion.Arguments[0];
             }
 
+            IList list = listExpression.GetValue() as IList;
             if (list == null)
             {
                 throw new NotSupportedException("Contains must be invoked on a IList (array or List)");
             }
 
+            // "IN ()" is no valid SQL: an empty list matches no row.
+            if (list.Count == 0)
+            {
+                _sqlBuilder.Append("1 = 0");
+                return;
+            }
+
             var param = meth.Arguments[pIdx] as MemberExpression;
 
-            _sqlBuilder.Append(_expressionBuildHelper.EscapeName(param.Member.Name))
-                       .AppendFormat(" in (@{0})", _parameterCollection.NextIndex);
-            _parameterCollection.Add(list);
+            _sqlBuilder.Append(_expressionBuildHelper.EscapeName(param.Member.Name)).Append(" IN (");
+
+            // shortcut: one parameter per element, so SQL Server takes at most about 2100; use a table-valued parameter if longer lists are needed.
+            for (int i = 0; i < list.Count; i++)
+            {
+                _sqlBuilder.Append(i == 0 ? "@" : ", @").Append(_parameterCollection.NextIndex);
+                _parameterCollection.Add(list[i]);
+            }
+
+            _sqlBuilder.Append(")");
+        }
+
+        private static bool IsSpan(Type type)
+        {
+            return type.IsGenericType
+                   && (type.GetGenericTypeDefinition() == typeof(ReadOnlySpan<>) || type.GetGenericTypeDefinition() == typeof(Span<>));
         }
 
         /// <summary>
@@ -507,13 +512,13 @@ namespace RabbitDB.Expressions
             switch (node.Method.Name)
             {
                 case "StartsWith":
-                    value = string.Format("{0} like '{1}%'", _expressionBuildHelper.EscapeName(memberName), arg);
+                    value = Like(memberName, EscapeLike(arg) + "%");
                     break;
                 case "EndsWith":
-                    value = string.Format("{0} like '%{1}'", _expressionBuildHelper.EscapeName(memberName), arg);
+                    value = Like(memberName, "%" + EscapeLike(arg));
                     break;
                 case "Contains":
-                    value = string.Format("{0} like '%{1}%'", _expressionBuildHelper.EscapeName(memberName), arg);
+                    value = Like(memberName, "%" + EscapeLike(arg) + "%");
                     break;
                 case "ToUpper":
                 case "ToUpperInvariant":
@@ -532,6 +537,28 @@ namespace RabbitDB.Expressions
             }
 
             _sqlBuilder.Append(value);
+        }
+
+        /// <summary>
+        ///     Writes "column LIKE @n ESCAPE '!'" and adds the pattern as parameter @n.
+        /// </summary>
+        private string Like(string memberName, string pattern)
+        {
+            string like = $"{_expressionBuildHelper.EscapeName(memberName)} LIKE @{_parameterCollection.NextIndex} ESCAPE '!'";
+            _parameterCollection.Add(pattern);
+            return like;
+        }
+
+        /// <summary>
+        ///     Escapes LIKE's wildcards (% and _, on SQL Server also [) and the escape character, so the value matches literally.
+        /// </summary>
+        private static string EscapeLike(object value)
+        {
+            return Convert.ToString(value)
+                          .Replace("!", "!!")
+                          .Replace("%", "!%")
+                          .Replace("_", "!_")
+                          .Replace("[", "![");
         }
 
         /// <summary>

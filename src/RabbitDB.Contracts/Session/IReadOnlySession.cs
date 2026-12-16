@@ -66,15 +66,12 @@ namespace RabbitDB.Contracts.Session
         /// <param name="primaryKey">
         /// The primary key.
         /// </param>
-        /// <param name="additionalPredicate">
-        /// The additional predicate.
-        /// </param>
         /// <typeparam name="T">
         /// </typeparam>
         /// <returns>
         /// The <see cref="T"/>.
         /// </returns>
-        T GetEntity<T>(object primaryKey, string additionalPredicate = null);
+        T GetEntity<T>(object primaryKey);
 
         /// <summary>
         /// The get entity.
@@ -82,15 +79,12 @@ namespace RabbitDB.Contracts.Session
         /// <param name="primaryKey">
         /// The primary key.
         /// </param>
-        /// <param name="additionalPredicate">
-        /// The additional predicate.
-        /// </param>
         /// <typeparam name="T">
         /// </typeparam>
         /// <returns>
         /// The <see cref="T"/>.
         /// </returns>
-        T GetEntity<T>(object[] primaryKey, string additionalPredicate = null);
+        T GetEntity<T>(object[] primaryKey);
 
         /// <summary>
         /// The get entity reader.
