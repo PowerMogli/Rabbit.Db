@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-16)
 
 The first release on NuGet. It reworks the 2016 code base (1.x, .NET Framework 4.6.1): security and correctness fixes, three more databases, own change tracking code and a test suite that runs against all five databases.
 
