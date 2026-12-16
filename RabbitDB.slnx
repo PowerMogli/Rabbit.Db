@@ -4,4 +4,7 @@
     <Project Path="src/RabbitDB.Entity/RabbitDB.Entity.csproj" />
     <Project Path="src/RabbitDB/RabbitDB.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RabbitDB.Test/RabbitDB.Test.csproj" />
+  </Folder>
 </Solution>
