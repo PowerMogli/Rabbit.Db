@@ -116,7 +116,7 @@ namespace RabbitDB.Expressions
         /// </returns>
         internal string Write(Expression<Func<T, bool>> expression)
         {
-            Visit(expression);
+            VisitCondition(expression.Body);
             return _sqlBuilder.ToString();
         }
 
@@ -137,8 +137,19 @@ namespace RabbitDB.Expressions
         /// </exception>
         protected override Expression VisitBinary(BinaryExpression node)
         {
+            bool joinsConditions = node.NodeType == ExpressionType.AndAlso
+                                   || node.NodeType == ExpressionType.OrElse
+                                   || ((node.NodeType == ExpressionType.And || node.NodeType == ExpressionType.Or) && node.Type == typeof(bool));
+
             _sqlBuilder.Append("(");
-            Visit(node.Left);
+            if (joinsConditions)
+            {
+                VisitCondition(node.Left);
+            }
+            else
+            {
+                Visit(node.Left);
+            }
 
             switch (node.NodeType)
             {
@@ -148,7 +159,7 @@ namespace RabbitDB.Expressions
                     break;
                 case ExpressionType.Or:
                 case ExpressionType.OrElse:
-                    _sqlBuilder.Append(" OR");
+                    _sqlBuilder.Append(" OR ");
                     break;
                 case ExpressionType.Equal:
 
@@ -200,7 +211,14 @@ namespace RabbitDB.Expressions
                     throw new NotSupportedException($"The binary operator '{node.NodeType}' is not supported");
             }
 
-            Visit(node.Right);
+            if (joinsConditions)
+            {
+                VisitCondition(node.Right);
+            }
+            else
+            {
+                Visit(node.Right);
+            }
 
             _sqlBuilder.Append(")");
 
@@ -220,32 +238,29 @@ namespace RabbitDB.Expressions
         /// </exception>
         protected override Expression VisitConstant(ConstantExpression node)
         {
-            IQueryable queryable = node.Value as IQueryable;
+            if (node.Value is IQueryable)
+            {
+                return node;
+            }
 
-            if (queryable == null && node.Value == null)
+            if (node.Value == null)
             {
                 _sqlBuilder.Append("NULL");
+                return node;
             }
-            else if (queryable == null)
-            {
-                switch (Type.GetTypeCode(node.Value.GetType()))
-                {
-                    case TypeCode.Boolean:
-                        _sqlBuilder.Append(((bool)node.Value)
-                            ? 1
-                            : 0);
-                        break;
-                    case TypeCode.DateTime:
-                    case TypeCode.String:
-                        _sqlBuilder.AppendFormat("'{0}'", node.Value);
-                        break;
-                    case TypeCode.Object:
-                        throw new NotSupportedException($"The constant for '{node.Value}' is not supported");
-                    default:
-                        _sqlBuilder.Append(node.Value);
-                        break;
-                }
-            }
+
+            // Every value goes as a parameter: no quoting rules, and bool stays bool (PostgreSQL has no boolean = integer).
+            AppendParameter(node.Value);
+
+            return node;
+        }
+
+        /// <summary>
+        ///     A value built in the filter, such as new DateTime(...), goes as one parameter.
+        /// </summary>
+        protected override Expression VisitNew(NewExpression node)
+        {
+            AppendParameter(node.GetValue());
 
             return node;
         }
@@ -267,8 +282,7 @@ namespace RabbitDB.Expressions
             }
             else
             {
-                _sqlBuilder.Append("@" + _parameterCollection.NextIndex);
-                _parameterCollection.Add(node.GetValue());
+                AppendParameter(node.GetValue());
             }
 
             return node;
@@ -291,8 +305,7 @@ namespace RabbitDB.Expressions
             }
             else
             {
-                _sqlBuilder.Append("@" + _parameterCollection.NextIndex);
-                _parameterCollection.Add(node.GetValue());
+                AppendParameter(node.GetValue());
             }
 
             return node;
@@ -362,6 +375,17 @@ namespace RabbitDB.Expressions
         }
 
         /// <summary>
+        ///     Visits an expression that stands as a condition: a bool member alone becomes "column = true",
+        ///     as SQL Server's bit column is no condition by itself.
+        /// </summary>
+        private void VisitCondition(Expression node)
+        {
+            Visit(node is MemberExpression member && member.Type == typeof(bool) && member.BelongsToParameter()
+                      ? Expression.Equal(member, Expression.Constant(true))
+                      : node);
+        }
+
+        /// <summary>
         ///     The handle contains.
         /// </summary>
         /// <param name="meth">
@@ -371,29 +395,57 @@ namespace RabbitDB.Expressions
         /// </exception>
         private void HandleContains(MethodCallExpression meth)
         {
-            IList list;
-            var pIdx = 1;
+            Expression listExpression = meth.Arguments.Count == 1 ? meth.Object : meth.Arguments[0];
+            int pIdx = meth.Arguments.Count == 1 ? 0 : 1;
 
-            if (meth.Arguments.Count == 1)
+            // C# 14 binds array.Contains(x) to MemoryExtensions.Contains(span, x): read the array the span wraps.
+            if (listExpression is MethodCallExpression { Method.Name: "op_Implicit" } conversion && IsSpan(conversion.Type))
             {
-                list = meth.Object.GetValue() as IList;
-                pIdx = 0;
-            }
-            else
-            {
-                list = meth.Arguments[0].GetValue() as IList;
+                listExpression = conversion.Arguments[0];
             }
 
+            IList list = listExpression.GetValue() as IList;
             if (list == null)
             {
                 throw new NotSupportedException("Contains must be invoked on a IList (array or List)");
             }
 
-            var param = meth.Arguments[pIdx] as MemberExpression;
+            // "IN ()" is no valid SQL: an empty list matches no row.
+            if (list.Count == 0)
+            {
+                _sqlBuilder.Append("1 = 0");
+                return;
+            }
 
-            _sqlBuilder.Append(_expressionBuildHelper.EscapeName(param.Member.Name))
-                       .AppendFormat(" in (@{0})", _parameterCollection.NextIndex);
-            _parameterCollection.Add(list);
+            var param = meth.Arguments[pIdx] as MemberExpression;
+            string column = _expressionBuildHelper.EscapeName(_tableInfo.ResolveColumnName(param.Member.Name));
+
+            // As in C#, a null in the list matches null; "IN (NULL)" would match nothing.
+            object[] values = list.Cast<object>().Where(value => value != null).ToArray();
+            bool hasNull = values.Length < list.Count;
+
+            if (values.Length == 0)
+            {
+                _sqlBuilder.Append(column).Append(" IS NULL");
+                return;
+            }
+
+            _sqlBuilder.Append(hasNull ? "(" : string.Empty).Append(column).Append(" IN (");
+
+            // shortcut: one parameter per element, so SQL Server takes at most about 2100; use a table-valued parameter if longer lists are needed.
+            for (int i = 0; i < values.Length; i++)
+            {
+                _sqlBuilder.Append(i == 0 ? string.Empty : ", ");
+                AppendParameter(values[i]);
+            }
+
+            _sqlBuilder.Append(hasNull ? ") OR " + column + " IS NULL)" : ")");
+        }
+
+        private static bool IsSpan(Type type)
+        {
+            return type.IsGenericType
+                   && (type.GetGenericTypeDefinition() == typeof(ReadOnlySpan<>) || type.GetGenericTypeDefinition() == typeof(Span<>));
         }
 
         /// <summary>
@@ -434,43 +486,27 @@ namespace RabbitDB.Expressions
         /// <param name="node">
         ///     The node.
         /// </param>
-        /// <param name="isSingle">
-        ///     The is single.
-        /// </param>
-        private void HandleParameter(MemberExpression node, bool isSingle = false)
+        private void HandleParameter(MemberExpression node)
         {
             if (!node.BelongsToParameter())
             {
                 return;
             }
 
-            if (!isSingle)
+            if (node.Expression.NodeType == ExpressionType.Parameter)
             {
-                if (node.Expression.NodeType == ExpressionType.Parameter)
+                var propertyInfo =
+                    _tableInfo.Columns.FirstOrDefault(column => column.Name == node.Member.Name);
+                if (propertyInfo != null)
                 {
-                    var propertyInfo =
-                        _tableInfo.Columns.FirstOrDefault(column => column.Name == node.Member.Name);
-                    if (propertyInfo != null)
-                    {
-                        _sqlBuilder.Append(
-                            _expressionBuildHelper.EscapeName(propertyInfo.ColumnAttribute.ColumnName));
-                    }
+                    _sqlBuilder.Append(
+                        _expressionBuildHelper.EscapeName(propertyInfo.ColumnAttribute.ColumnName));
                 }
-                else
-                {
-                    HandleParameterSubProperty(node);
-                }
-
-                return;
             }
-
-            if (node.Type != typeof(bool))
+            else
             {
-                return;
+                HandleParameterSubProperty(node);
             }
-
-            var equalExpression = Expression.Equal(node, Expression.Constant(true));
-            Visit(equalExpression);
         }
 
         /// <summary>
@@ -501,19 +537,19 @@ namespace RabbitDB.Expressions
                 return;
             }
 
-            var memberName = memberExpression.Member.Name;
-            var arg = node.Arguments[0].GetValue();
+            var memberName = _tableInfo.ResolveColumnName(memberExpression.Member.Name);
+            var arg = node.Arguments.Count > 0 ? node.Arguments[0].GetValue() : null;
             string value = null;
             switch (node.Method.Name)
             {
                 case "StartsWith":
-                    value = string.Format("{0} like '{1}%'", _expressionBuildHelper.EscapeName(memberName), arg);
+                    value = Like(memberName, EscapeLike(arg) + "%");
                     break;
                 case "EndsWith":
-                    value = string.Format("{0} like '%{1}'", _expressionBuildHelper.EscapeName(memberName), arg);
+                    value = Like(memberName, "%" + EscapeLike(arg));
                     break;
                 case "Contains":
-                    value = string.Format("{0} like '%{1}%'", _expressionBuildHelper.EscapeName(memberName), arg);
+                    value = Like(memberName, "%" + EscapeLike(arg) + "%");
                     break;
                 case "ToUpper":
                 case "ToUpperInvariant":
@@ -535,6 +571,30 @@ namespace RabbitDB.Expressions
         }
 
         /// <summary>
+        ///     Writes the next parameter's placeholder and adds the value as that parameter.
+        /// </summary>
+        private void AppendParameter(object value)
+        {
+            _sqlBuilder.Append(_expressionBuildHelper.Placeholder(_parameterCollection.NextIndex));
+            _parameterCollection.Add(value);
+        }
+
+        /// <summary>
+        ///     Writes "column LIKE @n ESCAPE '!'" and adds the pattern as parameter @n.
+        /// </summary>
+        private string Like(string memberName, string pattern)
+        {
+            string like = $"{_expressionBuildHelper.EscapeName(memberName)} LIKE {_expressionBuildHelper.Placeholder(_parameterCollection.NextIndex)} ESCAPE '!'";
+            _parameterCollection.Add(pattern);
+            return like;
+        }
+
+        private string EscapeLike(object value)
+        {
+            return _expressionBuildHelper.EscapeLike(Convert.ToString(value));
+        }
+
+        /// <summary>
         ///     The handle string properties.
         /// </summary>
         /// <param name="node">
@@ -542,7 +602,7 @@ namespace RabbitDB.Expressions
         /// </param>
         private void HandleStringProperties(MemberExpression node)
         {
-            var name = ((MemberExpression)node.Expression).Member.Name;
+            var name = _tableInfo.ResolveColumnName(((MemberExpression)node.Expression).Member.Name);
             switch (node.Member.Name)
             {
                 case "Length":

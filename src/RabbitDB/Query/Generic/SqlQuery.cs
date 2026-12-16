@@ -29,11 +29,6 @@ namespace RabbitDB.Query.Generic
         #region Fields
 
         /// <summary>
-        ///     The _additional predicate.
-        /// </summary>
-        private readonly string _additionalPredicate;
-
-        /// <summary>
         ///     The _primary keys.
         /// </summary>
         private readonly object[] _primaryKeys;
@@ -53,18 +48,14 @@ namespace RabbitDB.Query.Generic
         /// <param name="primaryKeys">
         ///     The primary keys.
         /// </param>
-        /// <param name="additionalPredicate">
-        ///     The additional predicate.
-        /// </param>
         /// <param name="arguments">
         ///     The arguments.
         /// </param>
-        internal SqlQuery(object[] primaryKeys, string additionalPredicate, QueryParameterCollection arguments = null)
+        internal SqlQuery(object[] primaryKeys, QueryParameterCollection arguments = null)
             : base(string.Empty, arguments)
         {
             _tableInfo = TableInfo<TEntity>.GetTableInfo;
             _primaryKeys = primaryKeys;
-            _additionalPredicate = additionalPredicate;
         }
 
         /// <summary>
@@ -99,7 +90,7 @@ namespace RabbitDB.Query.Generic
         {
             if (_primaryKeys != null)
             {
-                PrepareSqlStatement();
+                Sql = SqlBuilder<TEntity>.SelectStatement(sqlDialect);
             }
 
             PrepareArguments();
@@ -135,20 +126,6 @@ namespace RabbitDB.Query.Generic
             }
 
             Arguments.AddRange(_primaryKeys);
-        }
-
-        /// <summary>
-        ///     The prepare sql statement.
-        /// </summary>
-        private void PrepareSqlStatement()
-        {
-            Sql = SqlBuilder<TEntity>.SelectStatement;
-            if (string.IsNullOrEmpty(_additionalPredicate))
-            {
-                return;
-            }
-
-            Sql = $"{Sql} and {_additionalPredicate}";
         }
 
         #endregion

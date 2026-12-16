@@ -64,12 +64,12 @@ namespace RabbitDB.Utils
 
             if (!type.IsValueType)
             {
-                return type == typeof(CultureInfo) ? new CultureInfo(data.ToString()) : Convert.ChangeType(data, type);
+                return type == typeof(CultureInfo) ? new CultureInfo(data.ToString()) : Convert.ChangeType(data, type, CultureInfo.InvariantCulture);
             }
 
             if (type == typeof(TimeSpan))
             {
-                return TimeSpan.Parse(data.ToString());
+                return TimeSpan.Parse(data.ToString(), CultureInfo.InvariantCulture);
             }
 
             if (type == typeof(DateTime))
@@ -79,14 +79,14 @@ namespace RabbitDB.Utils
                     return ((DateTimeOffset)data).DateTime;
                 }
 
-                return DateTime.Parse(data.ToString());
+                return DateTime.Parse(data.ToString(), CultureInfo.InvariantCulture);
             }
 
             if (type == typeof(DateTimeOffset))
             {
                 if (!(data is DateTime))
                 {
-                    return DateTimeOffset.Parse(data.ToString());
+                    return DateTimeOffset.Parse(data.ToString(), CultureInfo.InvariantCulture);
                 }
 
                 var dt = (DateTime)data;
@@ -95,7 +95,7 @@ namespace RabbitDB.Utils
 
             if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(Nullable<>))
             {
-                return Convert.ChangeType(data, type);
+                return Convert.ChangeType(data, type, CultureInfo.InvariantCulture);
             }
 
             var under = Nullable.GetUnderlyingType(type);

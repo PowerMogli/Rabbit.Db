@@ -1,158 +1,17 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProductVersion>8.0.30703</ProductVersion>
-    <SchemaVersion>2.0</SchemaVersion>
-    <ProjectGuid>{4510EF0A-1632-4F90-8E58-9626FAA9E352}</ProjectGuid>
-    <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>RabbitDB</RootNamespace>
-    <AssemblyName>RabbitDB</AssemblyName>
-    <TargetFrameworkVersion>v4.6.1</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <TargetFrameworkProfile />
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Small ORM on plain ADO.NET: sessions, CRUD, LINQ filters as SQL parameters, change tracking and transactions for SQL Server, PostgreSQL, MySQL, Oracle and SQLite.</Description>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>TRACE;DEBUG;NET4</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <Prefer32Bit>false</Prefer32Bit>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE;NET4</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <Prefer32Bit>false</Prefer32Bit>
-  </PropertyGroup>
+
   <ItemGroup>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Xml.Linq" />
-    <Reference Include="System.Data.DataSetExtensions" />
-    <Reference Include="Microsoft.CSharp" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Xml" />
+    <InternalsVisibleTo Include="RabbitDB.Test" />
   </ItemGroup>
+
   <ItemGroup>
-    <Compile Include="ChangeTracing\ChangeTracingFactory.cs" />
-    <Compile Include="Expressions\ExpressionBuildHelper.cs" />
-    <Compile Include="Expressions\ExpressionExtensions.cs" />
-    <Compile Include="Expressions\ExpressionParameterCollection.cs" />
-    <Compile Include="Expressions\ExpressionWriter.cs" />
-    <Compile Include="Expressions\PostgresExpressionBuilderHelper.cs" />
-    <Compile Include="Expressions\SqlExpressionBuilder.cs" />
-    <Compile Include="Expressions\UpdateTableBuilder.cs" />
-    <Compile Include="Mapping\TableInfo2.cs" />
-    <Compile Include="Session\BaseDbSession.cs" />
-    <Compile Include="Caching\CacheItem.cs" />
-    <Compile Include="Caching\EntityInfoCache.cs" />
-    <Compile Include="Caching\EntityInfoCacheManager.cs" />
-    <Compile Include="Configuration.cs" />
-    <Compile Include="Entity\EntityCollection.cs" />
-    <Compile Include="Entity\EntityExtensions.cs" />
-    <Compile Include="Entity\GeneralEntityExtensions.cs" />
-    <Compile Include="Mapping\TypeConverter.cs" />
-    <Compile Include="Materialization\EntityHashSetCreator.cs" />
-    <Compile Include="Query\Generic\UpdateQuery.cs" />
-    <Compile Include="Reader\MultiEntityReader.cs" />
-    <Compile Include="PrimaryKeyException.cs" />
-    <Compile Include="InvalidTypeException.cs" />
-    <Compile Include="Mapping\PropertyInfoCollection.cs" />
-    <Compile Include="Mapping\MetaInfo.cs" />
-    <Compile Include="Mapping\PropertyMetaInfo.cs" />
-    <Compile Include="Mapping\TableInfoBuilder.cs" />
-    <Compile Include="Mapping\TableInfoException.cs" />
-    <Compile Include="Mapping\TableInfo.cs" />
-    <Compile Include="Materialization\DataSchemaCreator.cs" />
-    <Compile Include="Materialization\EntityMaterializer.cs" />
-    <Compile Include="Reader\EntityReader.cs" />
-    <Compile Include="EntitySet.cs" />
-    <Compile Include="Query\DbParameterExtension.cs" />
-    <Compile Include="Query\EntityQuery.cs" />
-    <Compile Include="Query\Generic\ExpressionQuery2.cs" />
-    <Compile Include="Query\Generic\UpdateExpressionQuery.cs" />
-    <Compile Include="Query\StoredProcedure\ProcedureParameterCollection.cs" />
-    <Compile Include="Query\QueryParameter.cs" />
-    <Compile Include="Query\StoredProcedure\ProcedureExtensions.cs" />
-    <Compile Include="Query\StoredProcedure\StoredProcedure.cs" />
-    <Compile Include="Query\Generic\ExpressionQuery.cs" />
-    <Compile Include="Query\QueryParameterCollection.cs" />
-    <Compile Include="Query\StoredProcedure\SqlStoredProcedure.cs" />
-    <Compile Include="Query\Generic\SqlQuery.cs" />
-    <Compile Include="Query\DbCommandCompiler.cs" />
-    <Compile Include="Query\SqlQuery.cs" />
-    <Compile Include="Query\StoredProcedure\StoredProcedureQuery.cs" />
-    <Compile Include="Session\DbSession.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Session\ReadOnlySession.cs" />
-    <Compile Include="Reflection\ParameterTypeDescriptor.cs" />
-    <Compile Include="Reflection\ReflectionExtensions.cs" />
-    <Compile Include="Registrar.cs" />
-    <Compile Include="Schema\DbColumn.cs" />
-    <Compile Include="Schema\DbForeignKey.cs" />
-    <Compile Include="Schema\DbSchemaCleaner.cs" />
-    <Compile Include="Schema\DbSchemaAllocator.cs" />
-    <Compile Include="Schema\DbSchemaReader.cs" />
-    <Compile Include="Schema\DbTable.cs" />
-    <Compile Include="Schema\DbTableCollection.cs" />
-    <Compile Include="Schema\MySqlDbSchemaReader.cs" />
-    <Compile Include="Schema\OracleDbSchemaReader.cs" />
-    <Compile Include="Schema\PostgreSqlDbSchemaReader.cs" />
-    <Compile Include="Schema\SqlDbSchemaReader.cs" />
-    <Compile Include="Session\DbProviderAccessor.cs" />
-    <Compile Include="SqlBuilder\DeleteSqlBuilder.cs" />
-    <Compile Include="SqlBuilder\InsertSqlBuilder.cs" />
-    <Compile Include="SqlBuilder\SelectSqlBuilder.cs" />
-    <Compile Include="SqlBuilder\SqlBuilder2.cs" />
-    <Compile Include="SqlBuilder\SqlBuilder.cs" />
-    <Compile Include="SqlBuilder\UpdateSqlBuilder.cs" />
-    <Compile Include="SqlDialect\MsSqlCharacters.cs" />
-    <Compile Include="SqlDialect\MsSqlDialect.cs" />
-    <Compile Include="SqlDialect\PostgreSqlDialect.cs" />
-    <Compile Include="SqlDialect\PostgresSqlCharacters.cs" />
-    <Compile Include="SqlDialect\SqlCharacters.cs" />
-    <Compile Include="SqlDialect\SqlDialect.cs" />
-    <Compile Include="SqlDialect\SqlDialectFactory.cs" />
-    <Compile Include="Storage\DbEngine.cs" />
-    <Compile Include="Storage\DbEntityPersister.cs" />
-    <Compile Include="Storage\DbPersister.cs" />
-    <Compile Include="Storage\DbProvider.cs" />
-    <Compile Include="Storage\NotSupportedProviderException.cs" />
-    <Compile Include="Storage\PostgresDbProvider.cs" />
-    <Compile Include="Storage\DbCommandExecutor.cs" />
-    <Compile Include="Storage\SqlDbProvider.cs" />
-    <Compile Include="Storage\TransactionalDbProvider.cs" />
-    <Compile Include="Session\StoredProcedureSession.cs" />
-    <Compile Include="Utils\EntityArgumentsReader.cs" />
-    <Compile Include="Utils\ObjectExtensions.cs" />
-    <Compile Include="Utils\SqlTools.cs" />
-    <Compile Include="Utils\ValidEntityArgumentReader.cs" />
+    <ProjectReference Include="..\RabbitDB.Contracts\RabbitDB.Contracts.csproj" />
+    <ProjectReference Include="..\RabbitDB.Entity\RabbitDB.Entity.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\RabbitDB.Contracts\RabbitDB.Contracts.csproj">
-      <Project>{44feae36-b246-4ebe-9ce9-775daebfa5ad}</Project>
-      <Name>RabbitDB.Contracts</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\RabbitDB.Entity\RabbitDB.Entity.csproj">
-      <Project>{977c1c5d-ad72-4306-9d25-404d4ccf2d04}</Project>
-      <Name>RabbitDB.Entity</Name>
-    </ProjectReference>
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
-       Other similar extension points exist, see Microsoft.Common.targets.
-  <Target Name="BeforeBuild">
-  </Target>
-  <Target Name="AfterBuild">
-  </Target>
-  -->
+
 </Project>

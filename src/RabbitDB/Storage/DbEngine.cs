@@ -16,31 +16,28 @@ namespace RabbitDB.Storage
         /// <summary>
         /// The sql server.
         /// </summary>
-        SqlServer, 
+        SqlServer = 0,
 
-        /// <summary>
-        /// The sql server ce.
-        /// </summary>
-        SqlServerCe, 
+        // 1 was SqlServerCe, which never had a dialect; the other values stay as they were.
 
         /// <summary>
         /// The my sql.
         /// </summary>
-        MySql, 
+        MySql = 2,
 
         /// <summary>
         /// The postgre sql.
         /// </summary>
-        PostgreSql, 
+        PostgreSql = 3,
 
         /// <summary>
         /// The oracle.
         /// </summary>
-        Oracle, 
+        Oracle = 4,
 
         /// <summary>
         /// The sq lite.
         /// </summary>
-        SqLite
+        SqLite = 5
     }
 }

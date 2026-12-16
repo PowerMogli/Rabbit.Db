@@ -18,6 +18,7 @@ using RabbitDB.Contracts.Materialization;
 using RabbitDB.Contracts.Storage;
 using RabbitDB.Mapping;
 using RabbitDB.Storage;
+using RabbitDB.Utils;
 
 #endregion
 
@@ -166,6 +167,11 @@ namespace RabbitDB.Materialization
                 value = propertyInfo.IsNullable
                     ? null
                     : _nullValueResolver.ResolveNullValue(value, propertyInfo.PropertyType);
+            }
+            else
+            {
+                // Drivers return the column's own type: SQLite a long for any INTEGER, Oracle a decimal for NUMBER.
+                value = value.ConvertTo(propertyInfo.PropertyType);
             }
 
             propertyInfo.SetValue(entity, value);

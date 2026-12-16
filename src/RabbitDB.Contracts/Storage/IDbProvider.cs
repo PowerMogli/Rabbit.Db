@@ -37,6 +37,12 @@ namespace RabbitDB.Contracts.Storage
         /// <returns>
         /// The <see cref="IDbCommand"/>.
         /// </returns>
+        /// <summary>
+        ///     Ends the provider for good: rolls back an open transaction and closes the connection.
+        ///     Dispose only releases what a single command used and keeps a running transaction.
+        /// </summary>
+        void Close();
+
         IDbCommand CreateCommand();
 
         /// <summary>
@@ -57,6 +63,11 @@ namespace RabbitDB.Contracts.Storage
         /// The <see cref="IDbCommand"/>.
         /// </returns>
         IDbCommand PrepareCommand(IQuery query, ISqlDialect sqlDialect);
+
+        /// <summary>
+        ///     The DbType to set on the driver's parameter for one RabbitDB chose (a driver may not support every DbType).
+        /// </summary>
+        DbType ToProviderDbType(DbType dbType);
 
         #endregion
     }

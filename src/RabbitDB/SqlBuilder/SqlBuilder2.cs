@@ -1,6 +1,6 @@
 ﻿// --------------------------------------------------------------------------------------------------------------------
 // <copyright file="SqlBuilder2.cs" company="">
-//   
+//
 // </copyright>
 // <summary>
 //   The sql builder.
@@ -8,113 +8,72 @@
 // --------------------------------------------------------------------------------------------------------------------
 namespace RabbitDB.SqlBuilder
 {
+    using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
 
+    using RabbitDB.Contracts.SqlDialect;
     using RabbitDB.Mapping;
-    using RabbitDB.Session;
 
     /// <summary>
-    /// The sql builder.
+    /// The statements of an entity type. Their text depends on the kind of dialect (quoting, reading an identity),
+    /// not on its connection, so they are kept per dialect type.
     /// </summary>
     /// <typeparam name="TEntity">
     /// </typeparam>
     internal static class SqlBuilder<TEntity>
     {
-        #region Properties
+        #region Fields
 
-        /// <summary>
-        /// Gets the delete statement.
-        /// </summary>
-        internal static string DeleteStatement
-        {
-            get
-            {
-                if (!string.IsNullOrWhiteSpace(InternalDeleteStatement))
-                {
-                    return InternalDeleteStatement;
-                }
+        private static readonly ConcurrentDictionary<Type, string> DeleteStatements = new ConcurrentDictionary<Type, string>();
 
-                var tableInfo = TableInfo<TEntity>.GetTableInfo;
-                var deleteBuilder = new DeleteSqlBuilder(DbProviderAccessor.SqlDialect, tableInfo);
-                InternalDeleteStatement = deleteBuilder.CreateStatement();
+        private static readonly ConcurrentDictionary<Type, string> InsertStatements = new ConcurrentDictionary<Type, string>();
 
-                return InternalDeleteStatement;
-            }
-        }
-
-        /// <summary>
-        /// Gets the insert statement.
-        /// </summary>
-        internal static string InsertStatement
-        {
-            get
-            {
-                if (!string.IsNullOrWhiteSpace(InternalInsertStatement))
-                {
-                    return InternalInsertStatement;
-                }
-
-                var tableInfo = TableInfo<TEntity>.GetTableInfo;
-                var insertBuilder = new InsertSqlBuilder(DbProviderAccessor.SqlDialect, tableInfo);
-                InternalInsertStatement = insertBuilder.CreateStatement();
-
-                return InternalInsertStatement;
-            }
-        }
-
-        /// <summary>
-        /// Gets the select statement.
-        /// </summary>
-        internal static string SelectStatement
-        {
-            get
-            {
-                if (!string.IsNullOrWhiteSpace(InternalSelectStatement))
-                {
-                    return InternalSelectStatement;
-                }
-
-                var tableInfo = TableInfo<TEntity>.GetTableInfo;
-                var selectBuilder = new SelectSqlBuilder(DbProviderAccessor.SqlDialect, tableInfo);
-                InternalSelectStatement = selectBuilder.CreateStatement();
-
-                return InternalSelectStatement;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the internal delete statement.
-        /// </summary>
-        private static string InternalDeleteStatement { get; set; }
-
-        /// <summary>
-        /// Gets or sets the internal insert statement.
-        /// </summary>
-        private static string InternalInsertStatement { get; set; }
-
-        /// <summary>
-        /// Gets or sets the internal select statement.
-        /// </summary>
-        private static string InternalSelectStatement { get; set; }
+        private static readonly ConcurrentDictionary<Type, string> SelectStatements = new ConcurrentDictionary<Type, string>();
 
         #endregion
 
         #region Methods
 
         /// <summary>
+        /// The delete statement.
+        /// </summary>
+        internal static string DeleteStatement(ISqlDialect sqlDialect)
+        {
+            return DeleteStatements.GetOrAdd(sqlDialect.GetType(), _ => new DeleteSqlBuilder(sqlDialect, TableInfo<TEntity>.GetTableInfo).CreateStatement());
+        }
+
+        /// <summary>
+        /// The insert statement.
+        /// </summary>
+        internal static string InsertStatement(ISqlDialect sqlDialect)
+        {
+            return InsertStatements.GetOrAdd(sqlDialect.GetType(), _ => new InsertSqlBuilder(sqlDialect, TableInfo<TEntity>.GetTableInfo).CreateStatement());
+        }
+
+        /// <summary>
+        /// The select statement.
+        /// </summary>
+        internal static string SelectStatement(ISqlDialect sqlDialect)
+        {
+            return SelectStatements.GetOrAdd(sqlDialect.GetType(), _ => new SelectSqlBuilder(sqlDialect, TableInfo<TEntity>.GetTableInfo).CreateStatement());
+        }
+
+        /// <summary>
         /// The get update statement.
         /// </summary>
+        /// <param name="sqlDialect">
+        /// The sql dialect.
+        /// </param>
         /// <param name="arguments">
         /// The arguments.
         /// </param>
         /// <returns>
         /// The <see cref="string"/>.
         /// </returns>
-        internal static string CreateUpdateStatement(KeyValuePair<string, object>[] arguments)
+        internal static string CreateUpdateStatement(ISqlDialect sqlDialect, KeyValuePair<string, object>[] arguments)
         {
-            var tableInfo = TableInfo<TEntity>.GetTableInfo;
-            var updateBuilder = new UpdateSqlBuilder(DbProviderAccessor.SqlDialect, tableInfo, arguments);
-            return updateBuilder.CreateStatement();
+            return new UpdateSqlBuilder(sqlDialect, TableInfo<TEntity>.GetTableInfo, arguments).CreateStatement();
         }
 
         #endregion

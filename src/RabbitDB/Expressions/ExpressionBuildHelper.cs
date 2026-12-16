@@ -110,6 +110,26 @@ namespace RabbitDB.Expressions
         }
 
         /// <summary>
+        ///     Escapes LIKE's wildcards (% and _, on SQL Server also [) and the escape character '!',
+        ///     so the value matches literally. PostgreSQL, MySQL and SQLite take "![" as a literal [ too.
+        /// </summary>
+        public virtual string EscapeLike(string value)
+        {
+            return value.Replace("!", "!!")
+                        .Replace("%", "!%")
+                        .Replace("_", "!_")
+                        .Replace("[", "![");
+        }
+
+        /// <summary>
+        ///     The placeholder of parameter number <paramref name="index" /> in SQL text.
+        /// </summary>
+        public string Placeholder(int index)
+        {
+            return SqlCharacters.PlaceholderPrefix + index;
+        }
+
+        /// <summary>
         ///     The escape name.
         /// </summary>
         /// <param name="value">

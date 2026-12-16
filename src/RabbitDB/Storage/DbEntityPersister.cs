@@ -13,6 +13,7 @@ using System;
 
 using RabbitDB.Contracts.Entity;
 using RabbitDB.Contracts.Query;
+using RabbitDB.Contracts.SqlDialect;
 using RabbitDB.Contracts.Storage;
 using RabbitDB.Entity;
 using RabbitDB.Query;
@@ -33,6 +34,11 @@ namespace RabbitDB.Storage
         /// </summary>
         private readonly IDbPersister _dbPersister;
 
+        /// <summary>
+        ///     The sql dialect the update statements are written in.
+        /// </summary>
+        private readonly ISqlDialect _sqlDialect;
+
         #endregion
 
         #region Construction
@@ -43,9 +49,13 @@ namespace RabbitDB.Storage
         /// <param name="dbPersister">
         ///     The db persister.
         /// </param>
-        internal DbEntityPersister(IDbPersister dbPersister)
+        /// <param name="sqlDialect">
+        ///     The sql dialect.
+        /// </param>
+        internal DbEntityPersister(IDbPersister dbPersister, ISqlDialect sqlDialect)
         {
             _dbPersister = dbPersister;
+            _sqlDialect = sqlDialect;
         }
 
         #endregion
@@ -135,7 +145,7 @@ namespace RabbitDB.Storage
         private bool Update<TEntity>(TEntity entity)
             where TEntity : IEntity
         {
-            Tuple<bool, string, QueryParameterCollection> tuple = entity.PrepareForUpdate();
+            Tuple<bool, string, QueryParameterCollection> tuple = entity.PrepareForUpdate(_sqlDialect);
 
             return tuple.Item1 && Update(entity, new SqlQuery(tuple.Item2, tuple.Item3));
         }

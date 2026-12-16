@@ -68,7 +68,9 @@ namespace RabbitDB.Utils
 
             TableInfo tableInfo = TableInfo<TEntity>.GetTableInfo;
 
-            return entityValues.Where(kvp => tableInfo.DbTable.DbColumns.Any(column => column.Name == tableInfo.ResolveColumnName(kvp.Key)));
+            // Properties that map to no column (such as Entity's own EntityInfo) are no arguments.
+            return entityValues.Where(kvp => tableInfo.IsColumn(kvp.Key)
+                                             && tableInfo.DbTable.DbColumns.Any(column => column.Name == tableInfo.ResolveColumnName(kvp.Key)));
         }
 
         #endregion

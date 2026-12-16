@@ -10,7 +10,6 @@
 #region using directives
 
 using System;
-using System.Data.SqlClient;
 using System.Linq.Expressions;
 using System.Text;
 
@@ -50,11 +49,6 @@ namespace RabbitDB.Expressions
         ///     The _has column.
         /// </summary>
         private bool _hasColumn;
-
-        /// <summary>
-        ///     The _order.
-        /// </summary>
-        private bool _order;
 
         /// <summary>
         ///     The _parameter collection.
@@ -151,6 +145,14 @@ namespace RabbitDB.Expressions
         ///     </see>
         ///     .
         /// </returns>
+        internal void CreateSelectColumn<R>(Expression<Func<T, R>> selector, Expression<Func<T, bool>> criteria)
+        {
+            _sqlQuery.Append("SELECT ");
+            WriteSelectColumn(selector);
+            _sqlQuery.Append($" FROM {_sqlDialect.SqlCharacters.EscapeName(_tableInfo.SchemedTableName)}{_tableInfo.WithNolock}");
+            Where(criteria);
+        }
+
         internal SqlExpressionBuilder<T> EndEnumeration()
         {
             string query = _sqlQuery.ToString();
@@ -163,39 +165,6 @@ namespace RabbitDB.Expressions
             }
 
             _sqlQuery = new StringBuilder(query.Substring(0, commaIndex));
-
-            return this;
-        }
-
-        /// <summary>
-        ///     The order by.
-        /// </summary>
-        /// <param name="selector">
-        ///     The selector.
-        /// </param>
-        /// <param name="sort">
-        ///     The sort.
-        /// </param>
-        /// <returns>
-        ///     The
-        ///     <see>
-        ///         <cref>SqlExpressionBuilder</cref>
-        ///     </see>
-        ///     .
-        /// </returns>
-        internal SqlExpressionBuilder<T> OrderBy(
-            Expression<Func<T, object>> selector,
-            SortOrder sort = SortOrder.Ascending)
-        {
-            _sqlQuery.Append(_order
-                ? ", "
-                : " ORDER BY ");
-
-            string column = selector.Body.GetPropertyName();
-
-            _sqlQuery.Append($"{_sqlDialect.SqlCharacters.EscapeName(column)} {SortToString(sort)}");
-
-            _order = true;
 
             return this;
         }
@@ -292,22 +261,6 @@ namespace RabbitDB.Expressions
         #endregion
 
         #region Private Methods
-
-        /// <summary>
-        ///     The sort to string.
-        /// </summary>
-        /// <param name="sort">
-        ///     The sort.
-        /// </param>
-        /// <returns>
-        ///     The <see cref="string" />.
-        /// </returns>
-        private static string SortToString(SortOrder sort)
-        {
-            return sort == SortOrder.Descending
-                ? "DESC"
-                : "ASC";
-        }
 
         /// <summary>
         ///     The write select all columns.

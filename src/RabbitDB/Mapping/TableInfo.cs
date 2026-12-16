@@ -17,6 +17,7 @@ using System.Linq;
 using RabbitDB.Contracts.Attributes;
 using RabbitDB.Contracts.Mapping;
 using RabbitDB.Schema;
+using RabbitDB.Utils;
 
 #endregion
 
@@ -347,7 +348,7 @@ namespace RabbitDB.Mapping
             IEnumerable<IPropertyInfo> propertyInfos = Columns.Where(column => column.ColumnAttribute.AutoNumber);
             foreach (IPropertyInfo propertyInfo in propertyInfos)
             {
-                propertyInfo.SetValue(entity, insertId);
+                propertyInfo.SetValue(entity, insertId.ConvertTo(propertyInfo.PropertyType));
             }
         }
 

@@ -36,12 +36,16 @@ namespace RabbitDB.Utils
         /// <param name="tableInfo">
         ///     The table info.
         /// </param>
+        /// <param name="includePrimaryKeys">
+        ///     True for an insert, which writes a key the caller sets; an update finds the row by its keys and does not set them.
+        ///     Autonumber columns are always left out.
+        /// </param>
         /// <typeparam name="TEntity">
         /// </typeparam>
         /// <returns>
         ///     The <see cref="object[]" />.
         /// </returns>
-        internal object[] GetEntityArguments<TEntity>(TEntity entity, TableInfo tableInfo)
+        internal object[] GetEntityArguments<TEntity>(TEntity entity, TableInfo tableInfo, bool includePrimaryKeys)
         {
             KeyValuePair<string, object>[] properties = ParameterTypeDescriptor.ToKeyValuePairs(new object[] { entity });
             int count = properties.Length;
@@ -49,10 +53,11 @@ namespace RabbitDB.Utils
             List<KeyValuePair<string, object>> arguments = new List<KeyValuePair<string, object>>();
             for (int i = 0; i < count; i++)
             {
-                IPropertyInfo propertyInfo = tableInfo.Columns.FirstOrDefault(column => column.ColumnAttribute.ColumnName == properties[i].Key);
+                // Keys are property names; [Column] may map them to another column name.
+                IPropertyInfo propertyInfo = tableInfo.Columns.FirstOrDefault(column => column.Name == properties[i].Key);
                 if (propertyInfo == null
-                    || (tableInfo.Columns.Contains(propertyInfo.ColumnAttribute.ColumnName)
-                        && (propertyInfo.ColumnAttribute.AutoNumber || propertyInfo.ColumnAttribute.IsPrimaryKey)))
+                    || propertyInfo.ColumnAttribute.AutoNumber
+                    || (propertyInfo.ColumnAttribute.IsPrimaryKey && !includePrimaryKeys))
                 {
                     continue;
                 }

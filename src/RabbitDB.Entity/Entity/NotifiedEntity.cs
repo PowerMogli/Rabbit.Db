@@ -10,6 +10,7 @@
 #region using directives
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq.Expressions;
 
@@ -59,7 +60,7 @@ namespace RabbitDB.Entity.Entity
         /// </param>
         public virtual void SetProperty<T>(Expression<Func<T>> expression, ref T instanceField, T newValue)
         {
-            if (!instanceField.Equals(null) && instanceField.Equals(newValue))
+            if (EqualityComparer<T>.Default.Equals(instanceField, newValue))
             {
                 return;
             }

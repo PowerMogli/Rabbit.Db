@@ -202,20 +202,12 @@ namespace RabbitDB.Expressions
         /// <returns>
         /// The <see cref="object"/>.
         /// </returns>
-        /// <exception cref="InvalidOperationException">
-        /// </exception>
         internal static object GetValue(this Expression node)
         {
             switch (node.NodeType)
             {
                 case ExpressionType.Constant:
-                    var constantExpression = node as ConstantExpression;
-                    if (constantExpression != null)
-                    {
-                        return constantExpression.Value;
-                    }
-
-                    break;
+                    return ((ConstantExpression)node).Value;
                 case ExpressionType.MemberAccess:
                     var memberExpression = node as MemberExpression;
                     return memberExpression.GetValue();
@@ -224,7 +216,8 @@ namespace RabbitDB.Expressions
                     return methodCallExpression.GetValue();
             }
 
-            throw new InvalidOperationException("You can get the value of a property,field,constant or method call");
+            // Any other value, such as new DateTime(...) or an array element: compile and run it.
+            return Expression.Lambda<Func<object>>(Expression.Convert(node, typeof(object))).Compile().Invoke();
         }
 
         /// <summary>

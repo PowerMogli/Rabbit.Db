@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [master, v2]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [SqlServer, PostgreSql, MySql, Oracle, SqLite]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Build
+        run: dotnet build RabbitDB.slnx -c Release
+      # The test project is an xUnit v3 executable; Testcontainers starts the database in Docker.
+      - name: Test
+        run: dotnet tests/RabbitDB.Test/bin/Release/net11.0/RabbitDB.Test.dll -noAutoReporters
+        env:
+          RABBITDB_TEST_ENGINE: ${{ matrix.engine }}
+
+  pack:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Pack
+        run: dotnet pack RabbitDB.slnx -c Release -o artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/
+          if-no-files-found: error

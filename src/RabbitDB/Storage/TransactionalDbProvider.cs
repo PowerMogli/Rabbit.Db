@@ -55,7 +55,7 @@ namespace RabbitDB.Storage
         /// </returns>
         public IDbTransaction BeginTransaction(IsolationLevel isolationLevel)
         {
-            if (DbTransaction != null)
+            if (InTransactionMode())
             {
                 return DbTransaction;
             }
@@ -77,7 +77,7 @@ namespace RabbitDB.Storage
         /// </returns>
         public IDbTransaction BeginTransaction()
         {
-            if (DbTransaction != null)
+            if (InTransactionMode())
             {
                 return DbTransaction;
             }

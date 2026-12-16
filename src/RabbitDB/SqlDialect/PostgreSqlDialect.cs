@@ -9,11 +9,7 @@
 
 #region using directives
 
-using System;
-using System.Linq;
-
 using RabbitDB.Contracts.Expressions;
-using RabbitDB.Contracts.Mapping;
 using RabbitDB.Contracts.Storage;
 using RabbitDB.Expressions;
 
@@ -75,31 +71,6 @@ namespace RabbitDB.SqlDialect
         ///     Gets the scope identity.
         /// </summary>
         internal override string ScopeIdentity => " returning {0}";
-
-        #endregion
-
-        #region Public Methods
-
-        /// <summary>
-        ///     The resolve scope identity.
-        /// </summary>
-        /// <param name="tableInfo">
-        ///     The table info.
-        /// </param>
-        /// <returns>
-        ///     The <see cref="string" />.
-        /// </returns>
-        public override string ResolveScopeIdentity(ITableInfo tableInfo)
-        {
-            IPropertyInfo propertyInfo = tableInfo.Columns.FirstOrDefault(column => column.ColumnAttribute.AutoNumber);
-
-            if (propertyInfo != null)
-            {
-                return string.Format(ScopeIdentity, SqlCharacters.EscapeName(propertyInfo.ColumnAttribute.ColumnName));
-            }
-
-            throw new InvalidOperationException("No column with autonumber functionality found.");
-        }
 
         #endregion
 

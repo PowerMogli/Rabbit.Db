@@ -47,25 +47,48 @@ namespace RabbitDB.SqlDialect
             {
                 case DbEngine.SqlServer:
                     sqlDialect = new MsSqlDialect(new SqlDbProvider(connectionString));
-                    DbSchemaAllocator.SchemaReader = new SqlDbSchemaReader(sqlDialect);
-                    break;
-                case DbEngine.SqlServerCe:
                     break;
                 case DbEngine.MySql:
+                    sqlDialect = new MySqlDialect(new MySqlDbProvider(connectionString));
                     break;
                 case DbEngine.PostgreSql:
                     sqlDialect = new PostgreSqlDialect(new PostgresDbProvider(connectionString));
-                    DbSchemaAllocator.SchemaReader = new PostgreSqlDbSchemaReader(sqlDialect);
                     break;
                 case DbEngine.Oracle:
+                    sqlDialect = new OracleDialect(new OracleDbProvider(connectionString));
                     break;
                 case DbEngine.SqLite:
+                    sqlDialect = new SqLiteDialect(new SqLiteDbProvider(connectionString));
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(dbEngine));
             }
 
             return sqlDialect;
+        }
+
+        /// <summary>
+        ///     Creates a schema reader for the database, or null for an engine without one.
+        ///     It gets a dialect and connection of its own: it closes its connection after reading,
+        ///     which must not close the connection (or end the command) of the session that triggered the read.
+        /// </summary>
+        internal static DbSchemaReader CreateSchemaReader(DbEngine dbEngine, string connectionString)
+        {
+            switch (dbEngine)
+            {
+                case DbEngine.SqlServer:
+                    return new SqlDbSchemaReader(new MsSqlDialect(new SqlDbProvider(connectionString)));
+                case DbEngine.PostgreSql:
+                    return new PostgreSqlDbSchemaReader(new PostgreSqlDialect(new PostgresDbProvider(connectionString)));
+                case DbEngine.MySql:
+                    return new MySqlDbSchemaReader(new MySqlDialect(new MySqlDbProvider(connectionString)));
+                case DbEngine.Oracle:
+                    return new OracleDbSchemaReader(new OracleDialect(new OracleDbProvider(connectionString)));
+                case DbEngine.SqLite:
+                    return new SqLiteDbSchemaReader(new SqLiteDialect(new SqLiteDbProvider(connectionString)));
+                default:
+                    return null;
+            }
         }
 
         #endregion

@@ -8,6 +8,7 @@
 // --------------------------------------------------------------------------------------------------------------------
 
 using RabbitDB.Contracts.Query;
+using RabbitDB.Contracts.SqlDialect;
 using RabbitDB.Contracts.Storage;
 
 namespace RabbitDB.Storage
@@ -25,9 +26,14 @@ namespace RabbitDB.Storage
         #region Fields
 
         /// <summary>
-        /// The _db command executor.
+        /// The _db command executor: the dialect, which also knows how its engine returns a new autonumber value.
         /// </summary>
-        private readonly ICommandExecutor _dbCommandExecutor;
+        private readonly SqlDialect.SqlDialect _dbCommandExecutor;
+
+        /// <summary>
+        /// The sql dialect the statements are written in.
+        /// </summary>
+        private readonly ISqlDialect _sqlDialect;
 
         #endregion
 
@@ -36,12 +42,13 @@ namespace RabbitDB.Storage
         /// <summary>
         /// Initializes a new instance of the <see cref="DbPersister"/> class.
         /// </summary>
-        /// <param name="dbCommandExecutor">
-        /// The db command executor.
+        /// <param name="sqlDialect">
+        /// The sql dialect, which also executes the commands.
         /// </param>
-        internal DbPersister(ICommandExecutor dbCommandExecutor)
+        internal DbPersister(SqlDialect.SqlDialect sqlDialect)
         {
-            _dbCommandExecutor = dbCommandExecutor;
+            _dbCommandExecutor = sqlDialect;
+            _sqlDialect = sqlDialect;
         }
 
         #endregion
@@ -59,7 +66,7 @@ namespace RabbitDB.Storage
         public void Delete<TEntity>(TEntity entity)
         {
             var tableInfo = TableInfo<TEntity>.GetTableInfo;
-            var deleteStatement = SqlBuilder<TEntity>.DeleteStatement;
+            var deleteStatement = SqlBuilder<TEntity>.DeleteStatement(_sqlDialect);
             var arguments = QueryParameterCollection.Create<TEntity>(tableInfo.GetPrimaryKeyValues(entity));
 
             _dbCommandExecutor.ExecuteCommand(new SqlQuery(deleteStatement, arguments));
@@ -76,12 +83,12 @@ namespace RabbitDB.Storage
         public void Insert<TEntity>(TEntity entity)
         {
             var tableInfo = TableInfo<TEntity>.GetTableInfo;
-            var insertStatement = SqlBuilder<TEntity>.InsertStatement;
+            var insertStatement = SqlBuilder<TEntity>.InsertStatement(_sqlDialect);
             var arguments =
                 QueryParameterCollection.Create<TEntity>(
-                    new EntityArgumentsReader().GetEntityArguments(entity, tableInfo));
+                    new EntityArgumentsReader().GetEntityArguments(entity, tableInfo, includePrimaryKeys: true));
 
-            var insertId = _dbCommandExecutor.ExecuteScalar<object>(new SqlQuery(insertStatement, arguments));
+            var insertId = _dbCommandExecutor.ExecuteInsert(new SqlQuery(insertStatement, arguments));
             tableInfo.SetAutoNumber(entity, insertId);
         }
 

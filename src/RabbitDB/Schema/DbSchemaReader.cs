@@ -15,7 +15,6 @@ using System.Data;
 using System.Linq;
 
 using RabbitDB.Contracts.Schema;
-using RabbitDB.Mapping;
 
 #endregion
 
@@ -71,30 +70,25 @@ namespace RabbitDB.Schema
         #region Internal Methods
 
         /// <summary>
-        ///     The read schema.
+        ///     Reads the schema of a table: its columns and primary keys.
         /// </summary>
-        /// <typeparam name="T">
-        /// </typeparam>
+        /// <param name="tableName">
+        ///     The table name.
+        /// </param>
         /// <returns>
         ///     The <see cref="DbTable" />.
         /// </returns>
-        internal DbTable ReadSchema<T>()
+        internal DbTable ReadSchema(string tableName)
         {
             DbTable dbTable;
             using (this)
             {
-                TableInfo tableInfo = TableInfo<T>.GetTableInfo;
-                if (tableInfo == null)
-                {
-                    return null;
-                }
-
-                if ((dbTable = Tables[tableInfo.Name]) != null)
+                if ((dbTable = Tables[tableName]) != null)
                 {
                     return dbTable;
                 }
 
-                dbTable = GetTable(tableInfo.Name);
+                dbTable = GetTable(tableName);
                 dbTable.DbColumns = GetColumns(dbTable);
                 SetPrimaryKeys(dbTable);
                 Tables.Add(dbTable);

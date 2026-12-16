@@ -177,6 +177,12 @@ namespace RabbitDB.Mapping
 
             foreach (PropertyInfo propertyInfo in entityType.GetProperties())
             {
+                // The state Entity and NotifiedEntity keep for change tracking (IsForDeletion, EntityInfo, ...) is no column.
+                if (IsInvalidEntityType(propertyInfo.DeclaringType))
+                {
+                    continue;
+                }
+
                 TAttribute attribute = GetAttribute<TAttribute>(propertyInfo);
 
                 action(propertyInfo, entityType, attribute);

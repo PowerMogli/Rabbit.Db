@@ -97,7 +97,7 @@ namespace RabbitDB.Query
             {
                 IDbDataParameter parameter = _command.CreateParameter();
 
-                parameter.Setup(argument, _sqlDialect.SqlCharacters.ParameterPrefix);
+                parameter.Setup(argument, _sqlDialect.SqlCharacters.ParameterPrefix, _sqlDialect.DbProvider);
 
                 _command.Parameters.Add(parameter);
             }

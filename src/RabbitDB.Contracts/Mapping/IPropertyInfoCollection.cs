@@ -31,7 +31,7 @@ namespace RabbitDB.Contracts.Mapping
 
         IEnumerable<string> SelectValidNonAutoNumberColumnNames(ISqlCharacters sqlCharacters);
 
-        IEnumerable<string> SelectValidNonAutoNumberPrefixedColumnNames();
+        IEnumerable<string> SelectValidNonAutoNumberPrefixedColumnNames(ISqlCharacters sqlCharacters);
 
         #endregion
     }

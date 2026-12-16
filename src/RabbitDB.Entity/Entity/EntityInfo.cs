@@ -9,7 +9,6 @@
 
 #region using directives
 
-using System;
 using System.Collections.Generic;
 
 using RabbitDB.Contracts.Entity;
@@ -59,7 +58,6 @@ namespace RabbitDB.Entity.Entity
         private EntityInfo()
         {
             EntityState = EntityState.None;
-            LastCallTime = DateTime.Now;
         }
 
         #endregion
@@ -70,16 +68,6 @@ namespace RabbitDB.Entity.Entity
         ///     Gets or sets the entity state.
         /// </summary>
         public EntityState EntityState { get; set; }
-
-        /// <summary>
-        ///     Gets a value indicating whether can be removed.
-        /// </summary>
-        internal bool CanBeRemoved => DateTime.Now.Subtract(LastCallTime) > TimeSpan.FromMinutes(2);
-
-        /// <summary>
-        ///     Gets or sets the last call time.
-        /// </summary>
-        internal DateTime LastCallTime { get; set; }
 
         #endregion
 
@@ -150,18 +138,6 @@ namespace RabbitDB.Entity.Entity
         public void MergeChanges()
         {
             _changeTracer.MergeChanges();
-        }
-
-        #endregion
-
-        #region Internal Methods
-
-        /// <summary>
-        ///     The update entity info last call time.
-        /// </summary>
-        internal void UpdateLastCallTime()
-        {
-            LastCallTime = DateTime.Now;
         }
 
         #endregion

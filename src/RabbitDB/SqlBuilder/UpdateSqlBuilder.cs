@@ -47,7 +47,7 @@ namespace RabbitDB.SqlBuilder
         /// <param name="arguments">
         ///     The arguments.
         /// </param>
-        internal UpdateSqlBuilder(SqlDialect.SqlDialect sqlDialect, TableInfo tableInfo, KeyValuePair<string, object>[] arguments)
+        internal UpdateSqlBuilder(ISqlDialect sqlDialect, TableInfo tableInfo, KeyValuePair<string, object>[] arguments)
             : base(sqlDialect, tableInfo)
         {
             _arguments = arguments;
@@ -83,9 +83,8 @@ namespace RabbitDB.SqlBuilder
 
             updateStatement += string.Join(
                 ", ",
-                _arguments.SkipWhile(
-                    kvp => TableInfo.DbTable.SkipWhile(TableInfo.ResolveColumnName(kvp.Key)))
-                          .Select(kvp2 => $"{SqlDialect.SqlCharacters.EscapeName(kvp2.Key)} = @{kvp2.Key}"));
+                _arguments.Where(kvp => !TableInfo.DbTable.SkipWhile(TableInfo.ResolveColumnName(kvp.Key)))
+                          .Select(kvp => $"{SqlDialect.SqlCharacters.EscapeName(TableInfo.ResolveColumnName(kvp.Key))} = {SqlDialect.SqlCharacters.PlaceholderPrefix}{kvp.Key}"));
 
             updateStatement += AppendPrimaryKeys();
 

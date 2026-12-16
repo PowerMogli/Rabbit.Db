@@ -11,6 +11,7 @@
 
 using System.Text;
 
+using RabbitDB.Contracts.SqlDialect;
 using RabbitDB.Mapping;
 
 #endregion
@@ -33,7 +34,7 @@ namespace RabbitDB.SqlBuilder
         /// <param name="tableInfo">
         ///     The table info.
         /// </param>
-        public InsertSqlBuilder(SqlDialect.SqlDialect sqlDialect, TableInfo tableInfo)
+        public InsertSqlBuilder(ISqlDialect sqlDialect, TableInfo tableInfo)
             : base(sqlDialect, tableInfo)
         {
         }
@@ -56,7 +57,7 @@ namespace RabbitDB.SqlBuilder
 
             insertStatement.Append($"({string.Join(", ", TableInfo.Columns.SelectValidNonAutoNumberColumnNames(SqlDialect.SqlCharacters))})");
 
-            insertStatement.Append($" VALUES({string.Join(", ", TableInfo.Columns.SelectValidNonAutoNumberPrefixedColumnNames())})");
+            insertStatement.Append($" VALUES({string.Join(", ", TableInfo.Columns.SelectValidNonAutoNumberPrefixedColumnNames(SqlDialect.SqlCharacters))})");
 
             return string.Concat(insertStatement.ToString(), SqlDialect.ResolveScopeIdentity(TableInfo));
         }

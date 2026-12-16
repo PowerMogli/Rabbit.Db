@@ -17,7 +17,7 @@ using RabbitDB.Contracts.Query;
 using RabbitDB.Contracts.Reader;
 using RabbitDB.Contracts.Session;
 using RabbitDB.Contracts.Storage;
-using RabbitDB.Schema;
+using RabbitDB.Mapping;
 using RabbitDB.SqlDialect;
 using RabbitDB.Storage;
 
@@ -36,6 +36,11 @@ namespace RabbitDB.Session
         ///     The _db persister.
         /// </summary>
         private IDbPersister _dbPersister;
+
+        /// <summary>
+        ///     The connection string, for the schema reader.
+        /// </summary>
+        private string _connectionString;
 
         /// <summary>
         ///     The _db engine.
@@ -174,9 +179,20 @@ namespace RabbitDB.Session
 
             SqlDialect.Dispose();
 
-            DbSchemaAllocator.SchemaReader.Dispose();
-
             Disposed = true;
+        }
+
+        /// <summary>
+        ///     Reads the schema of TEntity's table through this session's database, unless a session read it before:
+        ///     an entity type belongs to one database. Every session method with an entity type calls this first.
+        /// </summary>
+        internal void Prepare<TEntity>()
+        {
+            TableInfo tableInfo = TableInfo<TEntity>.GetTableInfo;
+            if (tableInfo != null && tableInfo.DbTable == null)
+            {
+                tableInfo.DbTable = SqlDialectFactory.CreateSchemaReader(DbEngine, _connectionString)?.ReadSchema(tableInfo.Name);
+            }
         }
 
         #endregion
@@ -213,6 +229,8 @@ namespace RabbitDB.Session
         /// </returns>
         IEntityReader<TEntity> IBaseDbSession.GetEntityReader<TEntity>(IQuery query)
         {
+            Prepare<TEntity>();
+
             return SqlDialect.ExecuteReader<TEntity>(query);
         }
 
@@ -233,6 +251,8 @@ namespace RabbitDB.Session
         /// </returns>
         IEntitySet<TEntity> IBaseDbSession.GetEntitySet<TEntity>(IQuery query)
         {
+            Prepare<TEntity>();
+
             EntitySet<TEntity> objectSet = new EntitySet<TEntity>();
 
             return objectSet.Load(this, query);
@@ -247,8 +267,7 @@ namespace RabbitDB.Session
         private void Initialize(string connectionString)
         {
             SqlDialect = SqlDialectFactory.Create(DbEngine, connectionString);
-
-            DbProviderAccessor.SqlDialect = SqlDialect;
+            _connectionString = connectionString;
         }
 
         #endregion

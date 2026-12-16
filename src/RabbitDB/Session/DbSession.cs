@@ -75,17 +75,6 @@ namespace RabbitDB.Session
         {
         }
 
-        /// <summary>
-        ///     Finalizes an instance of the <see cref="DbSession" /> class.
-        /// </summary>
-        ~DbSession()
-        {
-            if (Disposed == false)
-            {
-                Dispose();
-            }
-        }
-
         #endregion
 
         #region  Properties
@@ -109,7 +98,7 @@ namespace RabbitDB.Session
                     throw new InvalidOperationException("SqlDialect is not initialized");
                 }
 
-                return _dbEntityPersister ?? (_dbEntityPersister = new DbEntityPersister(DbPersister));
+                return _dbEntityPersister ?? (_dbEntityPersister = new DbEntityPersister(DbPersister, SqlDialect));
             }
         }
 
@@ -127,6 +116,8 @@ namespace RabbitDB.Session
         /// </typeparam>
         public void Delete<TEntity>(TEntity entity)
         {
+            Prepare<TEntity>();
+
             DbPersister.Delete(entity);
         }
 
@@ -154,6 +145,8 @@ namespace RabbitDB.Session
         /// </typeparam>
         public void Insert<TEntity>(TEntity entity)
         {
+            Prepare<TEntity>();
+
             DbPersister.Insert(entity);
         }
 
@@ -170,6 +163,8 @@ namespace RabbitDB.Session
         /// </typeparam>
         public void Update<TEntity>(Expression<Func<TEntity, bool>> criteria, params object[] setArguments)
         {
+            Prepare<TEntity>();
+
             DbPersister.Update<TEntity>(new UpdateExpressionQuery<TEntity>(criteria, setArguments));
         }
 
@@ -183,6 +178,8 @@ namespace RabbitDB.Session
         /// </typeparam>
         public void Update<TEntity>(TEntity entity)
         {
+            Prepare<TEntity>();
+
             DbPersister.Update<TEntity>(new UpdateQuery<TEntity>(entity));
         }
 
@@ -202,6 +199,8 @@ namespace RabbitDB.Session
         /// </exception>
         void IDbSession.Load<TEntity>(TEntity entity)
         {
+            Prepare<TEntity>();
+
             IEntityReader<TEntity> objectReader = SqlDialect.ExecuteReader<TEntity>(new EntityQuery<TEntity>(entity));
 
             if (objectReader.Load(entity) == false)
@@ -223,6 +222,8 @@ namespace RabbitDB.Session
         /// </returns>
         bool IDbSession.PersistChanges<TEntity>(TEntity entity)
         {
+            Prepare<TEntity>();
+
             return DbEntityPersister.PersistChanges(entity);
         }
 

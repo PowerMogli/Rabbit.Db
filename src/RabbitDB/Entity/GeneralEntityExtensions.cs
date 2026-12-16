@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 
 using RabbitDB.Contracts.Entity;
+using RabbitDB.Contracts.SqlDialect;
 using RabbitDB.Mapping;
 using RabbitDB.Query;
 using RabbitDB.SqlBuilder;
@@ -34,6 +35,9 @@ namespace RabbitDB.Entity
         /// <param name="entity">
         ///     The entity.
         /// </param>
+        /// <param name="sqlDialect">
+        ///     The sql dialect.
+        /// </param>
         /// <param name="valuesToUpdate">
         ///     The values to update.
         /// </param>
@@ -44,9 +48,10 @@ namespace RabbitDB.Entity
         /// </returns>
         internal static Tuple<string, QueryParameterCollection> PrepareForUpdate<TEntity>(
             this TEntity entity,
+            ISqlDialect sqlDialect,
             KeyValuePair<string, object>[] valuesToUpdate)
         {
-            string updateStatement = SqlBuilder<TEntity>.CreateUpdateStatement(valuesToUpdate);
+            string updateStatement = SqlBuilder<TEntity>.CreateUpdateStatement(sqlDialect, valuesToUpdate);
             QueryParameterCollection queryParameterCollection = QueryParameterCollection.Create<TEntity>(new object[] { valuesToUpdate });
 
             TableInfo tableInfo = TableInfo<TEntity>.GetTableInfo;
@@ -61,12 +66,15 @@ namespace RabbitDB.Entity
         /// <param name="entity">
         ///     The entity.
         /// </param>
+        /// <param name="sqlDialect">
+        ///     The sql dialect.
+        /// </param>
         /// <typeparam name="TEntity">
         /// </typeparam>
         /// <returns>
         ///     The <see cref="Tuple" />.
         /// </returns>
-        internal static Tuple<bool, string, QueryParameterCollection> PrepareForUpdate<TEntity>(this TEntity entity)
+        internal static Tuple<bool, string, QueryParameterCollection> PrepareForUpdate<TEntity>(this TEntity entity, ISqlDialect sqlDialect)
             where TEntity : IEntity
         {
             // Any changes made to entity?!
@@ -77,7 +85,7 @@ namespace RabbitDB.Entity
                 return new Tuple<bool, string, QueryParameterCollection>(false, null, null);
             }
 
-            Tuple<string, QueryParameterCollection> result = entity.PrepareForUpdate(valuesToUpdate);
+            Tuple<string, QueryParameterCollection> result = entity.PrepareForUpdate(sqlDialect, valuesToUpdate);
 
             return new Tuple<bool, string, QueryParameterCollection>(true, result.Item1, result.Item2);
         }

@@ -96,7 +96,12 @@ namespace RabbitDB.Storage
         /// <returns>
         ///     The <see cref="IDbCommand" />.
         /// </returns>
-        public IDbCommand CreateCommand()
+        public virtual DbType ToProviderDbType(DbType dbType)
+        {
+            return dbType;
+        }
+
+        public virtual IDbCommand CreateCommand()
         {
             return DbConnection.CreateCommand();
         }
@@ -106,7 +111,7 @@ namespace RabbitDB.Storage
         /// </summary>
         public void CreateConnection()
         {
-            if (DbTransaction != null)
+            if (InTransactionMode())
             {
                 DbConnection = DbTransaction.Connection;
             }
@@ -114,6 +119,16 @@ namespace RabbitDB.Storage
             {
                 CreateNewConnection();
             }
+        }
+
+        public void Close()
+        {
+            // Disposing an uncommitted transaction rolls it back; it needs the connection, so it goes first.
+            DbTransaction?.Dispose();
+            DbTransaction = null;
+            DisposeCommand();
+            DbConnection?.Dispose();
+            DbConnection = null;
         }
 
         /// <summary>
@@ -226,14 +241,27 @@ namespace RabbitDB.Storage
         }
 
         /// <summary>
-        ///     The in transaction mode.
+        ///     Whether a transaction is running. The caller ends it (Commit, Rollback, Dispose); the provider then forgets it.
         /// </summary>
         /// <returns>
         ///     The <see cref="bool" />.
         /// </returns>
-        private bool InTransactionMode()
+        protected bool InTransactionMode()
         {
-            return DbTransaction?.Connection != null;
+            try
+            {
+                if (DbTransaction?.Connection != null)
+                {
+                    return true;
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                // Npgsql throws for a disposed transaction where SqlClient returns no connection.
+            }
+
+            DbTransaction = null;
+            return false;
         }
 
         #endregion

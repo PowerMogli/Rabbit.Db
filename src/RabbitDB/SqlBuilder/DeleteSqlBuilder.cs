@@ -9,6 +9,7 @@
 
 #region using directives
 
+using RabbitDB.Contracts.SqlDialect;
 using RabbitDB.Mapping;
 
 #endregion
@@ -31,7 +32,7 @@ namespace RabbitDB.SqlBuilder
         /// <param name="tableInfo">
         ///     The table info.
         /// </param>
-        public DeleteSqlBuilder(SqlDialect.SqlDialect sqlDialect, TableInfo tableInfo)
+        public DeleteSqlBuilder(ISqlDialect sqlDialect, TableInfo tableInfo)
             : base(sqlDialect, tableInfo)
         {
         }

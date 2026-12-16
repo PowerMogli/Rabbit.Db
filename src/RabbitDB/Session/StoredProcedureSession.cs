@@ -76,6 +76,11 @@ namespace RabbitDB.Session
         /// </summary>
         public new void Dispose()
         {
+            // IStoredProcedureSession re-implements IDisposable, so using calls this method, not the base one.
+            if (!Disposed)
+            {
+                base.Dispose();
+            }
         }
 
         /// <summary>
@@ -102,6 +107,8 @@ namespace RabbitDB.Session
         /// </returns>
         public TEntity ExecuteStoredProcedure<TEntity>(IStoredProcedure procedureObject)
         {
+            Prepare<TEntity>();
+
             IEntitySet<TEntity> objectSet = ((IBaseDbSession)this).GetEntitySet<TEntity>(new StoredProcedureQuery(procedureObject));
 
             return objectSet.SingleOrDefault();
@@ -137,6 +144,8 @@ namespace RabbitDB.Session
         /// </returns>
         public TEntity ExecuteStoredProcedure<TEntity>(string storedProcedureName, params object[] arguments)
         {
+            Prepare<TEntity>();
+
             StoredProcedureQuery query = new StoredProcedureQuery(storedProcedureName, QueryParameterCollection.Create<TEntity>(arguments));
 
             IEntitySet<TEntity> objectSet = ((IBaseDbSession)this).GetEntitySet<TEntity>(query);

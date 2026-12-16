@@ -70,7 +70,7 @@ namespace RabbitDB.Query
 
             object[] primaryKeyValues = tableInfo.GetPrimaryKeyValues(Entity);
 
-            SqlQuery<T> sqlQuery = new SqlQuery<T>(primaryKeyValues, null);
+            SqlQuery<T> sqlQuery = new SqlQuery<T>(primaryKeyValues);
 
             return sqlQuery.Compile(sqlDialect);
         }

@@ -1,0 +1,32 @@
+<Project>
+
+  <!-- Package metadata for the three library projects (tests/ does not import this file). -->
+  <PropertyGroup>
+    <Version>2.0.0</Version>
+    <Authors>PowerMogli</Authors>
+    <Copyright>Copyright © 2013-2026 PowerMogli</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/PowerMogli/Rabbit.Db</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/PowerMogli/Rabbit.Db</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>orm;micro-orm;ado.net;sql;sqlserver;postgresql;mysql;oracle;sqlite</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/PowerMogli/Rabbit.Db/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- shortcut: the 2013 comments miss members and use crefs like "T" or "object[]"; drop this when the comments get reworked -->
+    <NoWarn>$(NoWarn);CS1573;CS1574;CS1584;CS1591;CS1658;CS1723</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

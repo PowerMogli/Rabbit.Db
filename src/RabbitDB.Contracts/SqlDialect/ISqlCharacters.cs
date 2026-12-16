@@ -6,6 +6,11 @@
 
         string ParameterPrefix { get; }
 
+        /// <summary>
+        ///     Gets the prefix of a parameter's placeholder in SQL text (@name; Oracle :name).
+        /// </summary>
+        string PlaceholderPrefix { get; }
+
         #endregion
 
         #region Public Methods

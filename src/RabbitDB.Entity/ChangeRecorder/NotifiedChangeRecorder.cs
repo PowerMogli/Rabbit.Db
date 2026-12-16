@@ -1,154 +1,82 @@
-﻿// --------------------------------------------------------------------------------------------------------------------
-// <copyright file="NotifiedChangeRecorder.cs" company="">
-//   
-// </copyright>
-// <summary>
-//   The notified change recorder.
-// </summary>
-// --------------------------------------------------------------------------------------------------------------------
-
-#region using directives
-
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 
-using RabbitDB.Entity.ChangeTracker;
 using RabbitDB.Utils;
-
-#endregion
 
 namespace RabbitDB.Entity.ChangeRecorder
 {
     /// <summary>
-    ///     The notified change recorder.
+    ///     Records changes of an entity that raises PropertyChanged: only properties it announced are checked,
+    ///     and only while their value differs from the snapshot (a value set back is no change).
     /// </summary>
     internal class NotifiedChangeRecorder : BaseChangeRecorder
     {
-        #region Fields
+        private readonly INotifyPropertyChanged _entity;
 
-        /// <summary>
-        ///     The _tracker.
-        /// </summary>
-        private readonly ITracker _tracker;
+        private readonly HashSet<string> _notified = new HashSet<string>();
 
-        #endregion
+        private readonly Dictionary<string, object> _pending = new Dictionary<string, object>();
 
-        #region Construction
+        private Dictionary<string, object> _snapshot = new Dictionary<string, object>();
 
-        /// <summary>
-        ///     Initializes a new instance of the <see cref="NotifiedChangeRecorder" /> class.
-        /// </summary>
-        /// <param name="tracker">
-        ///     The tracker.
-        /// </param>
-        /// <param name="validEntityArgumentsReader">
-        ///     The valid entity arguments reader.
-        /// </param>
-        public NotifiedChangeRecorder(ITracker tracker, IValidEntityArgumentsReader validEntityArgumentsReader)
+        public NotifiedChangeRecorder(INotifyPropertyChanged entity, IValidEntityArgumentsReader validEntityArgumentsReader)
             : base(validEntityArgumentsReader)
         {
-            _tracker = tracker;
-            _tracker.IsDirtyChanged += UpdateOrCreateHashSet;
-            NotifiedValues = new Dictionary<string, object>();
+            _entity = entity;
+            _entity.PropertyChanged += OnPropertyChanged;
         }
 
-        #endregion
+        public override void ClearChanges()
+        {
+            _pending.Clear();
+        }
 
-        #region  Properties
+        public override void ComputeSnapshot<TEntity>(TEntity entity)
+        {
+            _snapshot = ValidArgumentReader.ReadValidEntityArguments().ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+        }
 
-        /// <summary>
-        ///     Gets or sets the notified values.
-        /// </summary>
-        private Dictionary<string, object> NotifiedValues { get; set; }
-
-        #endregion
-
-        #region Public Methods
-
-        /// <summary>
-        ///     The compute values to update.
-        /// </summary>
-        /// <returns>
-        ///     The <see cref="KeyValuePair{string, object}" />.
-        /// </returns>
         public override KeyValuePair<string, object>[] ComputeValuesToUpdate()
         {
-            IEnumerable<KeyValuePair<string, object>> validEntityValues = ValidArgumentReader.ReadValidEntityArguments();
-            Dictionary<string, object> valuesToUpdate = new Dictionary<string, object>();
-
-            foreach (KeyValuePair<string, object> kvp in NotifiedValues)
+            _pending.Clear();
+            foreach (KeyValuePair<string, object> kvp in ValidArgumentReader.ReadValidEntityArguments())
             {
-                if (validEntityValues.Any(arg => arg.Key == kvp.Key))
+                if (_notified.Contains(kvp.Key) && _snapshot.TryGetValue(kvp.Key, out object original) && !Equals(original, kvp.Value))
                 {
-                    valuesToUpdate.Add(kvp.Key, validEntityValues.FirstOrDefault(kvp1 => kvp1.Key == kvp.Key)
-                                                                 .Value);
+                    _pending[kvp.Key] = kvp.Value;
                 }
             }
 
-            return valuesToUpdate.ToArray();
+            return _pending.ToArray();
         }
 
-        /// <summary>
-        ///     The dispose.
-        /// </summary>
+        // The written values become the snapshot: setting the loaded value again afterwards is a change.
+        public override void MergeChanges()
+        {
+            foreach (KeyValuePair<string, object> change in _pending)
+            {
+                _snapshot[change.Key] = change.Value;
+            }
+
+            _pending.Clear();
+            _notified.Clear();
+        }
+
         public override void Dispose()
         {
-            Dispose(true);
-        }
-
-        #endregion
-
-        #region Private Methods
-
-        /// <summary>
-        ///     The dispose.
-        /// </summary>
-        /// <param name="dispose">
-        ///     The dispose.
-        /// </param>
-        private void Dispose(bool dispose)
-        {
-            if (!dispose || Disposed)
+            if (Disposed)
             {
                 return;
             }
 
-            _tracker.Dispose();
-            NotifiedValues.Clear();
-            NotifiedValues = null;
-            _tracker.IsDirtyChanged -= UpdateOrCreateHashSet;
-
+            _entity.PropertyChanged -= OnPropertyChanged;
             Disposed = true;
         }
 
-        /// <summary>
-        ///     The update or create hash set.
-        /// </summary>
-        /// <param name="sender">
-        ///     The sender.
-        /// </param>
-        /// <param name="args">
-        ///     The args.
-        /// </param>
-        private void UpdateOrCreateHashSet(object sender, IsDiryChangedArgs args)
+        private void OnPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (NotifiedValues.ContainsKey(args.PropertyName))
-            {
-                if (args.IsDirty)
-                {
-                    NotifiedValues[args.PropertyName] = args.NewValue;
-                }
-                else
-                {
-                    NotifiedValues.Remove(args.PropertyName);
-                }
-            }
-            else
-            {
-                NotifiedValues.Add(args.PropertyName, args.NewValue);
-            }
+            _notified.Add(e.PropertyName);
         }
-
-        #endregion
     }
 }

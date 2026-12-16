@@ -13,9 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
-using System.Linq;
 
-using RabbitDB.Contracts.Schema;
 using RabbitDB.Mapping;
 
 #endregion
@@ -44,7 +42,7 @@ namespace RabbitDB.Query
         /// <param name="size">
         ///     The size.
         /// </param>
-        internal QueryParameter(string name, DbType dbType, object value, int size = -1)
+        internal QueryParameter(string name, DbType? dbType, object value, int size = -1)
         {
             Name = name;
             DbType = dbType;
@@ -59,16 +57,23 @@ namespace RabbitDB.Query
         #region  Properties
 
         /// <summary>
-        ///     Gets the db type.
+        ///     Gets the db type; null leaves it to the driver (a NULL value has no type to read).
         /// </summary>
-        internal DbType DbType { get; }
+        internal DbType? DbType { get; }
 
-        internal bool IsInvalid => ((DbType == DbType.AnsiString
-                                     || DbType == DbType.AnsiStringFixedLength
-                                     || DbType == DbType.String
-                                     || DbType == DbType.StringFixedLength)
+        /// <summary>
+        ///     The caller's parameter a stored procedure parameter came from; output values are written back into it.
+        /// </summary>
+        internal IDataParameter Source { get; private set; }
+
+        internal ParameterDirection Direction => Source?.Direction ?? ParameterDirection.Input;
+
+        internal bool IsInvalid => (DbType is System.Data.DbType.AnsiString
+                                        or System.Data.DbType.AnsiStringFixedLength
+                                        or System.Data.DbType.String
+                                        or System.Data.DbType.StringFixedLength)
                                     && Size > 0
-                                    && (Value is string && ((string)Value).Length > Size));
+                                    && (Value is string && ((string)Value).Length > Size);
 
         /// <summary>
         ///     Gets the name.
@@ -104,7 +109,7 @@ namespace RabbitDB.Query
                 dbDataParameter.ParameterName,
                 dbDataParameter.DbType,
                 dbDataParameter.Value,
-                dbDataParameter.Size);
+                dbDataParameter.Size) { Source = dbDataParameter };
         }
 
         /// <summary>
@@ -135,12 +140,20 @@ namespace RabbitDB.Query
 
             bool isColumn = tableInfo != null && tableInfo.IsColumn(keyValuePair.Key);
 
+            DbType? dbType = null;
+            if (isColumn)
+            {
+                dbType = tableInfo.ConvertToDbType(keyValuePair.Key);
+            }
+            else if (argumentType != null)
+            {
+                dbType = TypeConverter.ToDbType(argumentType);
+            }
+
             return new QueryParameter(
                 keyValuePair.Key,
-                isColumn
-                    ? tableInfo.ConvertToDbType(keyValuePair.Key)
-                    : TypeConverter.ToDbType(argumentType),
-                EvaluateParameterValue(tableInfo, keyValuePair),
+                dbType,
+                keyValuePair.Value ?? DBNull.Value,
                 isColumn
                     ? tableInfo.GetColumnSize(keyValuePair.Key)
                     : -1);
@@ -160,60 +173,19 @@ namespace RabbitDB.Query
         /// </returns>
         internal static QueryParameter CreateFromRegular(int index, object[] arguments)
         {
+            string name = index.ToString(CultureInfo.InvariantCulture);
+            if (arguments[index] == null)
+            {
+                return new QueryParameter(name, null, DBNull.Value);
+            }
+
             Type argumentType = arguments[index].GetType();
             if (argumentType.IsEnum)
             {
                 argumentType = typeof(int);
             }
 
-            return new QueryParameter(index.ToString(CultureInfo.InvariantCulture), TypeConverter.ToDbType(argumentType), arguments[index]);
-        }
-
-        #endregion
-
-        #region Private Methods
-
-        /// <summary>
-        ///     The evaluate parameter value.
-        /// </summary>
-        /// <param name="tableInfo">
-        ///     The table info.
-        /// </param>
-        /// <param name="kvp">
-        ///     The kvp.
-        /// </param>
-        /// <returns>
-        ///     The <see cref="object" />.
-        /// </returns>
-        private static object EvaluateParameterValue(TableInfo tableInfo, KeyValuePair<string, object> kvp)
-        {
-            if (tableInfo == null)
-            {
-                return kvp.Value ?? DBNull.Value;
-            }
-
-            if (kvp.Value != null)
-            {
-                return kvp.Value;
-            }
-
-            IDbColumn dbColumn = tableInfo.DbTable.DbColumns.FirstOrDefault(column => column.Name == kvp.Key && column.IsNullable);
-
-            if (string.IsNullOrWhiteSpace(dbColumn?.DefaultValue))
-            {
-                return DBNull.Value;
-            }
-
-            if (dbColumn.DefaultValue == "getdate()" || dbColumn.DefaultValue == "(getdate())")
-            {
-                return DateTime.Now.ToShortDateString();
-            }
-
-            return dbColumn.DefaultValue == "newid()"
-                ? Guid.NewGuid()
-                      .ToString()
-                : dbColumn.DefaultValue.Replace("(", string.Empty)
-                          .Replace(")", string.Empty);
+            return new QueryParameter(name, TypeConverter.ToDbType(argumentType), arguments[index]);
         }
 
         #endregion
