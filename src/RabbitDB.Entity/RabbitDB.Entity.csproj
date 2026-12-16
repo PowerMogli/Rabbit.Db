@@ -2,8 +2,6 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- ChangeTracker/Tracker.cs selects its code path with #if NET4 (as in the old .NET 4 build) -->
-    <DefineConstants>$(DefineConstants);NET4</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

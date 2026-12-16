@@ -52,3 +52,21 @@ public class NotifiedCustomer : NotifiedEntity
 
     public bool IsActive { get => _isActive; set => SetProperty(() => IsActive, ref _isActive, value); }
 }
+
+// Same table; City does not raise PropertyChanged, so notified tracking does not see its changes.
+[Table("Customer")]
+public class PartlyNotifiedCustomer : NotifiedEntity
+{
+    private int _id;
+    private string _name = string.Empty;
+
+    public int Id { get => _id; set => SetProperty(() => Id, ref _id, value); }
+
+    public string Name { get => _name; set => SetProperty(() => Name, ref _name, value); }
+
+    public string City { get; set; }
+
+    public int Age { get; set; }
+
+    public bool IsActive { get; set; }
+}

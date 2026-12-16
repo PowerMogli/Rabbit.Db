@@ -10,9 +10,9 @@
 #region using directives
 
 using System;
+using System.ComponentModel;
 
 using RabbitDB.Entity.ChangeRecorder;
-using RabbitDB.Entity.ChangeTracker;
 using RabbitDB.Materialization;
 using RabbitDB.Utils;
 
@@ -84,10 +84,10 @@ namespace RabbitDB.ChangeTracing
         /// </returns>
         private static IChangeRecorder CraeteNotifiedTracer<TEntity>(TEntity entity)
         {
-            Tracker changeTracker = new Tracker();
-            changeTracker.TrackObject(entity);
+            INotifyPropertyChanged notifying = entity as INotifyPropertyChanged
+                                               ?? throw new InvalidOperationException($"{typeof(TEntity).Name} does not implement INotifyPropertyChanged.");
 
-            return new NotifiedChangeRecorder(changeTracker, new ValidEntityArgumentReader<TEntity>(entity));
+            return new NotifiedChangeRecorder(notifying, new ValidEntityArgumentReader<TEntity>(entity));
         }
 
         /// <summary>
