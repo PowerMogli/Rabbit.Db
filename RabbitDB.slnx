@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RabbitDB.Contracts/RabbitDB.Contracts.csproj" />
+    <Project Path="src/RabbitDB.Entity/RabbitDB.Entity.csproj" />
+    <Project Path="src/RabbitDB/RabbitDB.csproj" />
+  </Folder>
+</Solution>

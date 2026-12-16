@@ -8,7 +8,6 @@
 // --------------------------------------------------------------------------------------------------------------------
 
 using System.Data;
-using System.Data.SqlClient;
 
 namespace RabbitDB.Query.StoredProcedure
 {
@@ -100,7 +99,7 @@ namespace RabbitDB.Query.StoredProcedure
                 prefix = string.Empty;
             }
 
-            SqlParameter parameter = new SqlParameter(prefix + parameterName, value) { DbType = dbType };
+            ProcedureParameter parameter = new ProcedureParameter { ParameterName = prefix + parameterName, Value = value, DbType = dbType };
             if (length > 0)
             {
                 parameter.Size = length;
