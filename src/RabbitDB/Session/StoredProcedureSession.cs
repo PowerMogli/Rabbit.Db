@@ -76,6 +76,11 @@ namespace RabbitDB.Session
         /// </summary>
         public new void Dispose()
         {
+            // IStoredProcedureSession re-implements IDisposable, so using calls this method, not the base one.
+            if (!Disposed)
+            {
+                base.Dispose();
+            }
         }
 
         /// <summary>

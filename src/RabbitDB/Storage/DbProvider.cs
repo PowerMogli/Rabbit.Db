@@ -116,6 +116,16 @@ namespace RabbitDB.Storage
             }
         }
 
+        public void Close()
+        {
+            // Disposing an uncommitted transaction rolls it back; it needs the connection, so it goes first.
+            DbTransaction?.Dispose();
+            DbTransaction = null;
+            DisposeCommand();
+            DbConnection?.Dispose();
+            DbConnection = null;
+        }
+
         /// <summary>
         ///     The dispose.
         /// </summary>

@@ -53,10 +53,11 @@ namespace RabbitDB.Utils
             List<KeyValuePair<string, object>> arguments = new List<KeyValuePair<string, object>>();
             for (int i = 0; i < count; i++)
             {
-                IPropertyInfo propertyInfo = tableInfo.Columns.FirstOrDefault(column => column.ColumnAttribute.ColumnName == properties[i].Key);
+                // Keys are property names; [Column] may map them to another column name.
+                IPropertyInfo propertyInfo = tableInfo.Columns.FirstOrDefault(column => column.Name == properties[i].Key);
                 if (propertyInfo == null
-                    || (tableInfo.Columns.Contains(propertyInfo.ColumnAttribute.ColumnName)
-                        && (propertyInfo.ColumnAttribute.AutoNumber || (propertyInfo.ColumnAttribute.IsPrimaryKey && !includePrimaryKeys))))
+                    || propertyInfo.ColumnAttribute.AutoNumber
+                    || (propertyInfo.ColumnAttribute.IsPrimaryKey && !includePrimaryKeys))
                 {
                     continue;
                 }

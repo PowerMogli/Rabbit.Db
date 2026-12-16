@@ -37,6 +37,12 @@ namespace RabbitDB.Contracts.Storage
         /// <returns>
         /// The <see cref="IDbCommand"/>.
         /// </returns>
+        /// <summary>
+        ///     Ends the provider for good: rolls back an open transaction and closes the connection.
+        ///     Dispose only releases what a single command used and keeps a running transaction.
+        /// </summary>
+        void Close();
+
         IDbCommand CreateCommand();
 
         /// <summary>

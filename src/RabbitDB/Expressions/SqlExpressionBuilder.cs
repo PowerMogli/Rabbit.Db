@@ -145,6 +145,14 @@ namespace RabbitDB.Expressions
         ///     </see>
         ///     .
         /// </returns>
+        internal void CreateSelectColumn<R>(Expression<Func<T, R>> selector, Expression<Func<T, bool>> criteria)
+        {
+            _sqlQuery.Append("SELECT ");
+            WriteSelectColumn(selector);
+            _sqlQuery.Append($" FROM {_sqlDialect.SqlCharacters.EscapeName(_tableInfo.SchemedTableName)}{_tableInfo.WithNolock}");
+            Where(criteria);
+        }
+
         internal SqlExpressionBuilder<T> EndEnumeration()
         {
             string query = _sqlQuery.ToString();

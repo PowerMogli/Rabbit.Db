@@ -28,6 +28,22 @@ public sealed class CommandTests
         Assert.Equal(DBNull.Value, _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @p0", id));
     }
 
+    // A NULL result was cast hard and threw.
+    [Fact]
+    public void GetScalarValue_Null_ReturnsDefault()
+    {
+        int id = _db.InsertCustomer("Ben", null, 41, false);
+
+        using DbSession session = _db.NewSession();
+        string city = session.GetScalarValue<string>($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @0", id);
+        int? noRow = session.GetScalarValue<int?>($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @0", id + 1);
+        int age = session.GetScalarValue<int>($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @0", id + 1);
+
+        Assert.Null(city);
+        Assert.Null(noRow);
+        Assert.Equal(0, age);
+    }
+
     [Fact]
     public void ExecuteCommand_NullInNamedArguments_WritesNull()
     {

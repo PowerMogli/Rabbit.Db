@@ -211,8 +211,7 @@ public sealed class CrudTests
     [Fact]
     public void GetScalarValue_Count_ReturnsInt()
     {
-        Assert.SkipUnless(_db.IsSqlServer, "Known bug: PostgreSQL returns COUNT(*) as bigint, and GetScalarValue<int> casts the Int64 hard. "
-                                           + "Remove this skip when fixing.");
+        // PostgreSQL returns COUNT(*) as bigint.
         _db.InsertCustomer("Anna", "Berlin", 30, true);
 
         int count;

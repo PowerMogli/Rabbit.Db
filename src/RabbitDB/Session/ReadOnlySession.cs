@@ -17,6 +17,7 @@ using System.Linq.Expressions;
 using RabbitDB.Contracts;
 using RabbitDB.Contracts.Reader;
 using RabbitDB.Contracts.Session;
+using RabbitDB.Expressions;
 using RabbitDB.Mapping;
 using RabbitDB.Query;
 using RabbitDB.Query.Generic;
@@ -96,7 +97,7 @@ namespace RabbitDB.Session
         }
 
         /// <summary>
-        ///     The get column value.
+        ///     Reads one column of the first row that matches the criteria; default when no row matches or the value is NULL.
         /// </summary>
         /// <param name="selector">
         ///     The selector.
@@ -113,7 +114,13 @@ namespace RabbitDB.Session
         /// </returns>
         public V GetColumnValue<TEntity, V>(Expression<Func<TEntity, V>> selector, Expression<Func<TEntity, bool>> criteria)
         {
-            return default(V);
+            Prepare<TEntity>();
+
+            SqlExpressionBuilder<TEntity> sqlExpressionBuilder = new SqlExpressionBuilder<TEntity>(SqlDialect);
+            sqlExpressionBuilder.CreateSelectColumn(selector, criteria);
+
+            return SqlDialect.ExecuteScalar<V>(
+                new SqlQuery(sqlExpressionBuilder.ToString(), QueryParameterCollection.Create<TEntity>(sqlExpressionBuilder.Parameters.ToArray())));
         }
 
         /// <summary>

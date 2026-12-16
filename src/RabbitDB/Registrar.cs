@@ -67,24 +67,26 @@ namespace RabbitDB
         /// </returns>
         internal static T GetFor(Type entityType)
         {
-            T value;
-
-            var nameSpace = entityType.ToString();
+            // Looks up "A.B.Type.*", "A.B.*", "A.*" and ".*", in that order.
+            string nameSpace = entityType.ToString();
 
             while (true)
             {
-                nameSpace = string.Concat(nameSpace, ".*");
-
-                if (Container.TryGetValue(nameSpace, out value) || nameSpace == ".*")
+                if (Container.TryGetValue(nameSpace + ".*", out T value))
                 {
-                    break;
+                    return value;
                 }
 
-                var lastIndexOf = nameSpace.LastIndexOf('.', nameSpace.Length - 3);
-                nameSpace = lastIndexOf < 0 ? ".*" : nameSpace.Substring(0, lastIndexOf);
-            }
+                if (nameSpace.Length == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"No {typeof(T).Name} is registered for {entityType.FullName}. "
+                        + $"Call Registrar<{typeof(T).Name}>.Register(\"{entityType.Namespace}.*\", ...) before using it.");
+                }
 
-            return value.Equals(null) == false ? value : default(T);
+                int lastDot = nameSpace.LastIndexOf('.');
+                nameSpace = lastDot < 0 ? string.Empty : nameSpace.Substring(0, lastDot);
+            }
         }
 
         #endregion

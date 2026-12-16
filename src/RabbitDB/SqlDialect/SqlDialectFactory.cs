@@ -48,8 +48,6 @@ namespace RabbitDB.SqlDialect
                 case DbEngine.SqlServer:
                     sqlDialect = new MsSqlDialect(new SqlDbProvider(connectionString));
                     break;
-                case DbEngine.SqlServerCe:
-                    break;
                 case DbEngine.MySql:
                     break;
                 case DbEngine.PostgreSql:

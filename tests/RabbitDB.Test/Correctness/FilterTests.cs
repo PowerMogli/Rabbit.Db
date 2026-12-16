@@ -82,6 +82,20 @@ public sealed class FilterTests
         Assert.Equal(new[] { cara }, Ids(x => !withNull.Contains(x.City)));
     }
 
+    // GetColumnValue always returned default (issue #1).
+    [Fact]
+    public void GetColumnValue_ReturnsValue()
+    {
+        int anna = _db.InsertCustomer("Anna", "Berlin", 30, true);
+        _db.InsertCustomer("Ben", null, 41, false);
+
+        using DbSession session = _db.NewSession();
+        Assert.Equal("Berlin", session.GetColumnValue<Customer, string>(x => x.City, x => x.Id == anna));
+        Assert.Equal(41, session.GetColumnValue<Customer, int>(x => x.Age, x => x.Name == "Ben"));
+        Assert.Equal("Berlin", session.GetColumnValue<MappedCustomer, string>(x => x.Town, x => x.Name.StartsWith("An")));
+        Assert.Null(session.GetColumnValue<Customer, string>(x => x.City, x => x.Name == "Nobody"));
+    }
+
     // DateTime values were written as text in the current culture, which dropped the milliseconds.
     [Fact]
     public void Where_DateTimeValue_FindsRow()

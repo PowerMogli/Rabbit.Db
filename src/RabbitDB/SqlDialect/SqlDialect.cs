@@ -203,7 +203,7 @@ namespace RabbitDB.SqlDialect
         /// </summary>
         public void Dispose()
         {
-            DbProvider.Dispose();
+            DbProvider.Close();
         }
 
         /// <summary>

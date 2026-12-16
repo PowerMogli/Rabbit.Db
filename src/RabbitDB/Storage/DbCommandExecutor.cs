@@ -9,7 +9,9 @@
 
 #region using directives
 
+using System;
 using System.Data;
+using System.Globalization;
 
 using RabbitDB.Contracts.Reader;
 using RabbitDB.Contracts.Storage;
@@ -144,7 +146,16 @@ namespace RabbitDB.Storage
         {
             try
             {
-                return (T)dbCommand.ExecuteScalar();
+                object value = dbCommand.ExecuteScalar();
+                if (value == null || value is DBNull)
+                {
+                    return default;
+                }
+
+                // Engines differ in number types (PostgreSQL's COUNT is bigint), so convert instead of casting.
+                return value is T typed
+                    ? typed
+                    : (T)Convert.ChangeType(value, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T), CultureInfo.InvariantCulture);
             }
             finally
             {
