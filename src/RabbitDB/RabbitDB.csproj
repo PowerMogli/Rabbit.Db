@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <Description>Small ORM on plain ADO.NET: sessions, CRUD, LINQ filters as SQL parameters, change tracking and transactions for SQL Server, PostgreSQL, MySQL, Oracle and SQLite.</Description>
   </PropertyGroup>
 
   <ItemGroup>
