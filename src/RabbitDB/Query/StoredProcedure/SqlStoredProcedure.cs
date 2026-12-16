@@ -85,8 +85,8 @@ namespace RabbitDB.Query.StoredProcedure
             string parameterName, 
             T value, 
             DbType dbType, 
-            int length = -1, 
-            ParameterDirection parameterDirection = default(ParameterDirection))
+            int length = -1,
+            ParameterDirection parameterDirection = ParameterDirection.Input)
         {
             if (!Parameters.IsParameterValid(parameterName, value, dbType, length))
             {
@@ -99,22 +99,31 @@ namespace RabbitDB.Query.StoredProcedure
                 prefix = string.Empty;
             }
 
-            ProcedureParameter parameter = new ProcedureParameter { ParameterName = prefix + parameterName, Value = value, DbType = dbType };
+            ProcedureParameter parameter = new ProcedureParameter
+                                               {
+                                                   ParameterName = prefix + parameterName, Value = value, DbType = dbType, Direction = parameterDirection
+                                               };
             if (length > 0)
             {
                 parameter.Size = length;
             }
 
-            if (Parameters.ContainsKey(prefix + parameterName.ToLower()))
+            if (Parameters.ContainsKey(Key(parameterName)))
             {
-                Parameters[prefix + parameterName.ToLower()].Value = value;
+                Parameters[Key(parameterName)].Value = value;
             }
             else
             {
-                Parameters.Add(prefix + parameterName.ToLower(), parameter);
+                Parameters.Add(Key(parameterName), parameter);
             }
 
             return true;
+        }
+
+        // Parameters are kept under "@name" in lower case.
+        private static string Key(string parameterName)
+        {
+            return (parameterName.StartsWith("@") ? string.Empty : "@") + parameterName.ToLower();
         }
 
         /// <summary>
@@ -130,7 +139,7 @@ namespace RabbitDB.Query.StoredProcedure
         /// </returns>
         protected override T GetParameterValue<T>(string parameterName)
         {
-            return Parameters.GetParameterValue<T>(parameterName);
+            return Parameters.GetParameterValue<T>(Key(parameterName));
         }
 
         #endregion

@@ -96,7 +96,12 @@ namespace RabbitDB.Storage
         /// <returns>
         ///     The <see cref="IDbCommand" />.
         /// </returns>
-        public IDbCommand CreateCommand()
+        public virtual DbType ToProviderDbType(DbType dbType)
+        {
+            return dbType;
+        }
+
+        public virtual IDbCommand CreateCommand()
         {
             return DbConnection.CreateCommand();
         }

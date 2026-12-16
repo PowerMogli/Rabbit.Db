@@ -94,7 +94,7 @@ namespace RabbitDB.SqlBuilder
                     seperator = string.Empty;
                 }
 
-                whereClause.Append($"{SqlDialect.SqlCharacters.EscapeName(primaryKey)}=@{i++}{seperator}");
+                whereClause.Append($"{SqlDialect.SqlCharacters.EscapeName(primaryKey)}={SqlDialect.SqlCharacters.PlaceholderPrefix}{i++}{seperator}");
             }
 
             return whereClause.ToString();

@@ -24,4 +24,18 @@ public sealed class StoredProcedureTests
 
         Assert.Equal("Dora", _db.CustomerName(id));
     }
+
+    // The direction never reached the command, and the value never came back.
+    [Fact]
+    public void SqlStoredProcedure_ReadsOutputParameter()
+    {
+        Assert.SkipUnless(_db.IsSqlServer, "SqlStoredProcedure targets SQL Server.");
+        _db.InsertCustomer("Anna", "Berlin", 30, true);
+        _db.InsertCustomer("Ben", null, 41, false);
+        CountCustomers procedure = new CountCustomers();
+
+        procedure.Execute();
+
+        Assert.Equal(2, procedure.Count);
+    }
 }

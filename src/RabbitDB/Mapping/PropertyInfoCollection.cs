@@ -162,15 +162,18 @@ namespace RabbitDB.Mapping
         }
 
         /// <summary>
-        ///     The select valid non auto number prefixed column names.
+        ///     The placeholders of the non-autonumber columns' parameters, named after their properties.
         /// </summary>
+        /// <param name="sqlCharacters">
+        ///     The sql characters.
+        /// </param>
         /// <returns>
         ///     The <see cref="IEnumerable" />.
         /// </returns>
-        public IEnumerable<string> SelectValidNonAutoNumberPrefixedColumnNames()
+        public IEnumerable<string> SelectValidNonAutoNumberPrefixedColumnNames(ISqlCharacters sqlCharacters)
         {
             return this.Where(column => !column.ColumnAttribute.AutoNumber)
-                       .Select(column => "@" + column.Name);
+                       .Select(column => sqlCharacters.PlaceholderPrefix + column.Name);
         }
 
         #endregion

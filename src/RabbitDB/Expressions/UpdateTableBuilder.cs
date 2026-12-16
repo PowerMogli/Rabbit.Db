@@ -219,7 +219,7 @@ namespace RabbitDB.Expressions
         /// </param>
         public void Set(string column, object value)
         {
-            _builder.Append($" {_sqlDialect.SqlCharacters.EscapeName(_tableInfo.ResolveColumnName(column))}=@{_builder.Parameters.NextIndex},");
+            _builder.Append($" {_sqlDialect.SqlCharacters.EscapeName(_tableInfo.ResolveColumnName(column))}={_sqlDialect.SqlCharacters.PlaceholderPrefix}{_builder.Parameters.NextIndex},");
 
             _builder.Parameters.Add(value);
         }

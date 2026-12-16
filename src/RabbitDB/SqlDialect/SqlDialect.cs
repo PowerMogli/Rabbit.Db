@@ -11,6 +11,7 @@
 
 using System;
 using System.Data;
+using System.Linq;
 
 using RabbitDB.Contracts.Expressions;
 using RabbitDB.Contracts.Mapping;
@@ -18,6 +19,7 @@ using RabbitDB.Contracts.Query;
 using RabbitDB.Contracts.Reader;
 using RabbitDB.Contracts.SqlDialect;
 using RabbitDB.Contracts.Storage;
+using RabbitDB.Query;
 using RabbitDB.Storage;
 
 #endregion
@@ -103,15 +105,23 @@ namespace RabbitDB.SqlDialect
         #region Public Methods
 
         /// <summary>
-        ///     The resolve scope identity.
+        ///     The SQL appended to an INSERT to read the new autonumber value. By default <see cref="ScopeIdentity" />
+        ///     with the escaped autonumber column (engines whose INSERT returns it, such as "returning").
         /// </summary>
         /// <param name="tableInfo">
         ///     The table info.
         /// </param>
         /// <returns>
-        ///     The <see cref="string" />.
+        ///     The <see cref="string" />: empty for a table without autonumber column, whose key the caller sets.
         /// </returns>
-        public abstract string ResolveScopeIdentity(ITableInfo tableInfo);
+        public virtual string ResolveScopeIdentity(ITableInfo tableInfo)
+        {
+            IPropertyInfo propertyInfo = tableInfo.Columns.FirstOrDefault(column => column.ColumnAttribute.AutoNumber);
+
+            return propertyInfo != null
+                ? string.Format(ScopeIdentity, SqlCharacters.EscapeName(propertyInfo.ColumnAttribute.ColumnName))
+                : string.Empty;
+        }
 
         #endregion
 
@@ -217,6 +227,29 @@ namespace RabbitDB.SqlDialect
             IDbCommand dbCommand = DbProvider.PrepareCommand(query, this);
 
             DbCommandExecutor.ExecuteCommand(dbCommand);
+
+            CopyOutputValues(query, dbCommand);
+        }
+
+        // DbCommandCompiler gives the command one parameter per argument, in the same order.
+        // shortcut: only commands copy output values back, not readers (a reader has them only once it is closed);
+        // add it to ExecuteReader if a procedure that returns rows needs output parameters too.
+        private static void CopyOutputValues(IQuery query, IDbCommand dbCommand)
+        {
+            if (!(query is IArgumentQuery { Arguments: not null } argumentQuery))
+            {
+                return;
+            }
+
+            int index = 0;
+            foreach (QueryParameter argument in argumentQuery.Arguments)
+            {
+                IDataParameter commandParameter = (IDataParameter)dbCommand.Parameters[index++];
+                if (argument.Source != null && commandParameter.Direction != ParameterDirection.Input)
+                {
+                    argument.Source.Value = commandParameter.Value;
+                }
+            }
         }
 
         /// <summary>
@@ -273,6 +306,14 @@ namespace RabbitDB.SqlDialect
             IDbCommand dbCommand = DbProvider.PrepareCommand(query, this);
 
             return DbCommandExecutor.ExecuteScalar<T>(dbCommand);
+        }
+
+        /// <summary>
+        ///     Runs an INSERT built with <see cref="ResolveScopeIdentity" /> and returns the new autonumber value, or null.
+        /// </summary>
+        internal virtual object ExecuteInsert(IQuery query)
+        {
+            return ExecuteScalar<object>(query);
         }
 
         #endregion

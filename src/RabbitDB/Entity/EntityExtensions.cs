@@ -128,7 +128,8 @@ namespace RabbitDB.Entity
             {
                 try
                 {
-                    using (IDbTransaction transaction = dbSession.BeginTransaction(IsolationLevel.ReadUncommitted))
+                    // The engine's default isolation: the transaction only writes, and Oracle has no ReadUncommitted.
+                    using (IDbTransaction transaction = dbSession.BeginTransaction())
                     {
                         if (dbSession.PersistChanges(entity) == false)
                         {

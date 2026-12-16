@@ -49,13 +49,16 @@ namespace RabbitDB.SqlDialect
                     sqlDialect = new MsSqlDialect(new SqlDbProvider(connectionString));
                     break;
                 case DbEngine.MySql:
+                    sqlDialect = new MySqlDialect(new MySqlDbProvider(connectionString));
                     break;
                 case DbEngine.PostgreSql:
                     sqlDialect = new PostgreSqlDialect(new PostgresDbProvider(connectionString));
                     break;
                 case DbEngine.Oracle:
+                    sqlDialect = new OracleDialect(new OracleDbProvider(connectionString));
                     break;
                 case DbEngine.SqLite:
+                    sqlDialect = new SqLiteDialect(new SqLiteDbProvider(connectionString));
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(dbEngine));
@@ -77,6 +80,12 @@ namespace RabbitDB.SqlDialect
                     return new SqlDbSchemaReader(new MsSqlDialect(new SqlDbProvider(connectionString)));
                 case DbEngine.PostgreSql:
                     return new PostgreSqlDbSchemaReader(new PostgreSqlDialect(new PostgresDbProvider(connectionString)));
+                case DbEngine.MySql:
+                    return new MySqlDbSchemaReader(new MySqlDialect(new MySqlDbProvider(connectionString)));
+                case DbEngine.Oracle:
+                    return new OracleDbSchemaReader(new OracleDialect(new OracleDbProvider(connectionString)));
+                case DbEngine.SqLite:
+                    return new SqLiteDbSchemaReader(new SqLiteDialect(new SqLiteDbProvider(connectionString)));
                 default:
                     return null;
             }

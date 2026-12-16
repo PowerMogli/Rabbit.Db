@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using RabbitDB.Contracts.Attributes;
@@ -96,6 +97,28 @@ public sealed class FilterTests
         Assert.Null(session.GetColumnValue<Customer, string>(x => x.City, x => x.Name == "Nobody"));
     }
 
+    // SQLite returns a DATETIME column as text: reading it must not depend on the machine's culture.
+    [Fact]
+    public void Load_DateTime_UnderOtherCalendar_ReadsSameValue()
+    {
+        _db.Execute($"DELETE FROM {_db.Q("Meeting")}");
+        DateTime christmas = new DateTime(2026, 12, 24, 18, 0, 0, 123);
+        int party = InsertMeeting("Party", christmas);
+
+        CultureInfo culture = CultureInfo.CurrentCulture;
+        try
+        {
+            // Umm al-Qura calendar: a culture-dependent parse reads 2026 as a Hijri year.
+            CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
+            using DbSession session = _db.NewSession();
+            Assert.Equal(christmas, session.GetEntitySet<Meeting>(x => x.Id == party).Single().StartsAt);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
     // DateTime values were written as text in the current culture, which dropped the milliseconds.
     [Fact]
     public void Where_DateTimeValue_FindsRow()
@@ -117,15 +140,8 @@ public sealed class FilterTests
         Assert.Equal(new[] { party }, MeetingIds(built));
     }
 
-    private int InsertMeeting(string title, DateTime startsAt)
-    {
-        string sql = $"INSERT INTO {_db.Q("Meeting")} ({_db.Q("Title")}, {_db.Q("StartsAt")}) "
-                     + (_db.IsSqlServer ? "OUTPUT INSERTED.[Id] " : string.Empty)
-                     + "VALUES (@p0, @p1)"
-                     + (_db.IsSqlServer ? string.Empty : " RETURNING \"Id\"");
-
-        return Convert.ToInt32(_db.Scalar(sql, title, startsAt));
-    }
+    private int InsertMeeting(string title, DateTime startsAt) =>
+        _db.InsertRow("Meeting", new[] { "Title", "StartsAt" }, title, startsAt);
 
     private int[] MeetingIds(Expression<Func<Meeting, bool>> condition)
     {

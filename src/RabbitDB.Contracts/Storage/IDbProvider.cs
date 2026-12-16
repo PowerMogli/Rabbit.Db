@@ -64,6 +64,11 @@ namespace RabbitDB.Contracts.Storage
         /// </returns>
         IDbCommand PrepareCommand(IQuery query, ISqlDialect sqlDialect);
 
+        /// <summary>
+        ///     The DbType to set on the driver's parameter for one RabbitDB chose (a driver may not support every DbType).
+        /// </summary>
+        DbType ToProviderDbType(DbType dbType);
+
         #endregion
     }
 }

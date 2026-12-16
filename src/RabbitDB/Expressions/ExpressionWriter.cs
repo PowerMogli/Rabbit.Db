@@ -250,8 +250,7 @@ namespace RabbitDB.Expressions
             }
 
             // Every value goes as a parameter: no quoting rules, and bool stays bool (PostgreSQL has no boolean = integer).
-            _sqlBuilder.Append("@" + _parameterCollection.NextIndex);
-            _parameterCollection.Add(node.Value);
+            AppendParameter(node.Value);
 
             return node;
         }
@@ -261,8 +260,7 @@ namespace RabbitDB.Expressions
         /// </summary>
         protected override Expression VisitNew(NewExpression node)
         {
-            _sqlBuilder.Append("@" + _parameterCollection.NextIndex);
-            _parameterCollection.Add(node.GetValue());
+            AppendParameter(node.GetValue());
 
             return node;
         }
@@ -284,8 +282,7 @@ namespace RabbitDB.Expressions
             }
             else
             {
-                _sqlBuilder.Append("@" + _parameterCollection.NextIndex);
-                _parameterCollection.Add(node.GetValue());
+                AppendParameter(node.GetValue());
             }
 
             return node;
@@ -308,8 +305,7 @@ namespace RabbitDB.Expressions
             }
             else
             {
-                _sqlBuilder.Append("@" + _parameterCollection.NextIndex);
-                _parameterCollection.Add(node.GetValue());
+                AppendParameter(node.GetValue());
             }
 
             return node;
@@ -439,8 +435,8 @@ namespace RabbitDB.Expressions
             // shortcut: one parameter per element, so SQL Server takes at most about 2100; use a table-valued parameter if longer lists are needed.
             for (int i = 0; i < values.Length; i++)
             {
-                _sqlBuilder.Append(i == 0 ? "@" : ", @").Append(_parameterCollection.NextIndex);
-                _parameterCollection.Add(values[i]);
+                _sqlBuilder.Append(i == 0 ? string.Empty : ", ");
+                AppendParameter(values[i]);
             }
 
             _sqlBuilder.Append(hasNull ? ") OR " + column + " IS NULL)" : ")");
@@ -575,25 +571,27 @@ namespace RabbitDB.Expressions
         }
 
         /// <summary>
+        ///     Writes the next parameter's placeholder and adds the value as that parameter.
+        /// </summary>
+        private void AppendParameter(object value)
+        {
+            _sqlBuilder.Append(_expressionBuildHelper.Placeholder(_parameterCollection.NextIndex));
+            _parameterCollection.Add(value);
+        }
+
+        /// <summary>
         ///     Writes "column LIKE @n ESCAPE '!'" and adds the pattern as parameter @n.
         /// </summary>
         private string Like(string memberName, string pattern)
         {
-            string like = $"{_expressionBuildHelper.EscapeName(memberName)} LIKE @{_parameterCollection.NextIndex} ESCAPE '!'";
+            string like = $"{_expressionBuildHelper.EscapeName(memberName)} LIKE {_expressionBuildHelper.Placeholder(_parameterCollection.NextIndex)} ESCAPE '!'";
             _parameterCollection.Add(pattern);
             return like;
         }
 
-        /// <summary>
-        ///     Escapes LIKE's wildcards (% and _, on SQL Server also [) and the escape character, so the value matches literally.
-        /// </summary>
-        private static string EscapeLike(object value)
+        private string EscapeLike(object value)
         {
-            return Convert.ToString(value)
-                          .Replace("!", "!!")
-                          .Replace("%", "!%")
-                          .Replace("_", "!_")
-                          .Replace("[", "![");
+            return _expressionBuildHelper.EscapeLike(Convert.ToString(value));
         }
 
         /// <summary>

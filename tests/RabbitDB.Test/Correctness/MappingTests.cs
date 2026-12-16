@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RabbitDB.Contracts.Attributes;
 using RabbitDB.Entity;
@@ -28,7 +29,7 @@ namespace RabbitDbTests.Correctness
                 session.Insert(new TownCustomer { Name = "Anna", Town = "Berlin", Age = 30, IsActive = true });
             }
 
-            Assert.Equal("Berlin", _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Name")} = @p0", "Anna"));
+            Assert.Equal("Berlin", _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Name")} = {_db.P("p0")}", "Anna"));
         }
 
         [Fact]
@@ -72,7 +73,29 @@ namespace RabbitDbTests.Correctness
             Assert.DoesNotContain(_db.Q("Id"), sql.Substring(0, sql.IndexOf(" WHERE ")));
         }
 
-        private object City(int id) => _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @p0", id);
+        // A null value was replaced by the column's default, read as text from the schema: "'none'" with its quotes,
+        // or with PostgreSQL's cast.
+        [Fact]
+        public void Insert_NullValue_WritesNull()
+        {
+            _db.Execute($"DELETE FROM {_db.Q("Note")}");
+
+            using (DbSession session = _db.NewSession())
+            {
+                session.Insert(new Note { Text = null });
+            }
+
+            Assert.Equal(DBNull.Value, _db.Scalar($"SELECT {_db.Q("Text")} FROM {_db.Q("Note")}"));
+        }
+
+        private object City(int id) => _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("p0")}", id);
+
+        public sealed class Note
+        {
+            public int Id { get; set; }
+
+            public string Text { get; set; }
+        }
 
         [Table("Customer")]
         public sealed class TownCustomer

@@ -22,10 +22,10 @@ public sealed class CommandTests
 
         using (DbSession session = _db.NewSession())
         {
-            session.ExecuteCommand($"UPDATE {_db.Q("Customer")} SET {_db.Q("City")} = @0 WHERE {_db.Q("Id")} = @1", null, id);
+            session.ExecuteCommand($"UPDATE {_db.Q("Customer")} SET {_db.Q("City")} = {_db.P("0")} WHERE {_db.Q("Id")} = {_db.P("1")}", null, id);
         }
 
-        Assert.Equal(DBNull.Value, _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @p0", id));
+        Assert.Equal(DBNull.Value, _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("p0")}", id));
     }
 
     // A NULL result was cast hard and threw.
@@ -35,13 +35,29 @@ public sealed class CommandTests
         int id = _db.InsertCustomer("Ben", null, 41, false);
 
         using DbSession session = _db.NewSession();
-        string city = session.GetScalarValue<string>($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @0", id);
-        int? noRow = session.GetScalarValue<int?>($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @0", id + 1);
-        int age = session.GetScalarValue<int>($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @0", id + 1);
+        string city = session.GetScalarValue<string>($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("0")}", id);
+        int? noRow = session.GetScalarValue<int?>($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("0")}", id + 1);
+        int age = session.GetScalarValue<int>($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("0")}", id + 1);
 
         Assert.Null(city);
         Assert.Null(noRow);
         Assert.Equal(0, age);
+    }
+
+    // Named arguments bind by name, not by position (ODP.NET binds by position unless told otherwise).
+    [Fact]
+    public void ExecuteCommand_NamedArgumentsInOtherOrder_BindByName()
+    {
+        int id = _db.InsertCustomer("Anna", "Berlin", 30, true);
+
+        using (DbSession session = _db.NewSession())
+        {
+            session.ExecuteCommand(
+                $"UPDATE {_db.Q("Customer")} SET {_db.Q("City")} = {_db.P("town")} WHERE {_db.Q("Id")} = {_db.P("id")}",
+                new { id, town = "Hamburg" });
+        }
+
+        Assert.Equal("Hamburg", _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("p0")}", id));
     }
 
     [Fact]
@@ -52,10 +68,10 @@ public sealed class CommandTests
         using (DbSession session = _db.NewSession())
         {
             session.ExecuteCommand(
-                $"UPDATE {_db.Q("Customer")} SET {_db.Q("City")} = @town WHERE {_db.Q("Id")} = @id",
+                $"UPDATE {_db.Q("Customer")} SET {_db.Q("City")} = {_db.P("town")} WHERE {_db.Q("Id")} = {_db.P("id")}",
                 new { town = (string)null, id });
         }
 
-        Assert.Equal(DBNull.Value, _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @p0", id));
+        Assert.Equal(DBNull.Value, _db.Scalar($"SELECT {_db.Q("City")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("p0")}", id));
     }
 }

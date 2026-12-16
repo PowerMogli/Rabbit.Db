@@ -13,9 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
-using System.Linq;
 
-using RabbitDB.Contracts.Schema;
 using RabbitDB.Mapping;
 
 #endregion
@@ -63,6 +61,13 @@ namespace RabbitDB.Query
         /// </summary>
         internal DbType? DbType { get; }
 
+        /// <summary>
+        ///     The caller's parameter a stored procedure parameter came from; output values are written back into it.
+        /// </summary>
+        internal IDataParameter Source { get; private set; }
+
+        internal ParameterDirection Direction => Source?.Direction ?? ParameterDirection.Input;
+
         internal bool IsInvalid => (DbType is System.Data.DbType.AnsiString
                                         or System.Data.DbType.AnsiStringFixedLength
                                         or System.Data.DbType.String
@@ -104,7 +109,7 @@ namespace RabbitDB.Query
                 dbDataParameter.ParameterName,
                 dbDataParameter.DbType,
                 dbDataParameter.Value,
-                dbDataParameter.Size);
+                dbDataParameter.Size) { Source = dbDataParameter };
         }
 
         /// <summary>
@@ -148,7 +153,7 @@ namespace RabbitDB.Query
             return new QueryParameter(
                 keyValuePair.Key,
                 dbType,
-                EvaluateParameterValue(tableInfo, keyValuePair),
+                keyValuePair.Value ?? DBNull.Value,
                 isColumn
                     ? tableInfo.GetColumnSize(keyValuePair.Key)
                     : -1);
@@ -181,53 +186,6 @@ namespace RabbitDB.Query
             }
 
             return new QueryParameter(name, TypeConverter.ToDbType(argumentType), arguments[index]);
-        }
-
-        #endregion
-
-        #region Private Methods
-
-        /// <summary>
-        ///     The evaluate parameter value.
-        /// </summary>
-        /// <param name="tableInfo">
-        ///     The table info.
-        /// </param>
-        /// <param name="kvp">
-        ///     The kvp.
-        /// </param>
-        /// <returns>
-        ///     The <see cref="object" />.
-        /// </returns>
-        private static object EvaluateParameterValue(TableInfo tableInfo, KeyValuePair<string, object> kvp)
-        {
-            if (tableInfo == null)
-            {
-                return kvp.Value ?? DBNull.Value;
-            }
-
-            if (kvp.Value != null)
-            {
-                return kvp.Value;
-            }
-
-            IDbColumn dbColumn = tableInfo.DbTable.DbColumns.FirstOrDefault(column => column.Name == kvp.Key && column.IsNullable);
-
-            if (string.IsNullOrWhiteSpace(dbColumn?.DefaultValue))
-            {
-                return DBNull.Value;
-            }
-
-            if (dbColumn.DefaultValue == "getdate()" || dbColumn.DefaultValue == "(getdate())")
-            {
-                return DateTime.Now.ToShortDateString();
-            }
-
-            return dbColumn.DefaultValue == "newid()"
-                ? Guid.NewGuid()
-                      .ToString()
-                : dbColumn.DefaultValue.Replace("(", string.Empty)
-                          .Replace(")", string.Empty);
         }
 
         #endregion

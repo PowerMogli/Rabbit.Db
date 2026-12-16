@@ -11,6 +11,8 @@ namespace RabbitDB.Query
     using System;
     using System.Data;
 
+    using RabbitDB.Contracts.Storage;
+
     /// <summary>
     /// The db parameter extension.
     /// </summary>
@@ -30,10 +32,14 @@ namespace RabbitDB.Query
         /// <param name="parameterPrefix">
         /// The parameter prefix.
         /// </param>
+        /// <param name="dbProvider">
+        /// The provider, which knows the DbTypes its driver supports.
+        /// </param>
         public static void SetupParameter(
             IDbDataParameter parameter,
             QueryParameter queryParameter,
-            string parameterPrefix)
+            string parameterPrefix,
+            IDbProvider dbProvider)
         {
             if (queryParameter.IsInvalid)
             {
@@ -41,8 +47,9 @@ namespace RabbitDB.Query
             }
 
             SetupParameter(parameter, parameterPrefix, queryParameter.Name, queryParameter.Value);
+            parameter.Direction = queryParameter.Direction;
 
-            DealWithSpecialParameterValues(parameter, queryParameter.Value, queryParameter.DbType, queryParameter.Size);
+            DealWithSpecialParameterValues(parameter, queryParameter.Value, queryParameter.DbType, queryParameter.Size, dbProvider);
         }
 
         #endregion
@@ -64,9 +71,10 @@ namespace RabbitDB.Query
         internal static void Setup(
             this IDbDataParameter parameter,
             QueryParameter queryParameter,
-            string parameterPrefix)
+            string parameterPrefix,
+            IDbProvider dbProvider)
         {
-            SetupParameter(parameter, queryParameter, parameterPrefix);
+            SetupParameter(parameter, queryParameter, parameterPrefix, dbProvider);
         }
 
         /// <summary>
@@ -88,13 +96,14 @@ namespace RabbitDB.Query
             IDbDataParameter parameter,
             object value,
             DbType? dbType,
-            int? size)
+            int? size,
+            IDbProvider dbProvider)
         {
             Type valueType = value.GetType();
 
             if (dbType.HasValue)
             {
-                parameter.DbType = dbType.Value;
+                parameter.DbType = dbProvider.ToProviderDbType(dbType.Value);
             }
 
             if (dbType == DbType.AnsiString

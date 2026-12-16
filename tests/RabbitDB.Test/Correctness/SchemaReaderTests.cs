@@ -41,7 +41,7 @@ public sealed class SchemaReaderTests
         }
 
         Assert.True(ticket.Id > 0);
-        Assert.Equal("First", _db.Scalar($"SELECT {_db.Q("Title")} FROM {_db.Q("Ticket")} WHERE {_db.Q("Id")} = @p0", ticket.Id));
+        Assert.Equal("First", _db.Scalar($"SELECT {_db.Q("Title")} FROM {_db.Q("Ticket")} WHERE {_db.Q("Id")} = {_db.P("p0")}", ticket.Id));
     }
 
     // A table whose key the caller sets has no value to read back after the insert.
@@ -53,7 +53,7 @@ public sealed class SchemaReaderTests
             session.Insert(new Country { Code = "DE", Name = "Germany" });
         }
 
-        Assert.Equal("Germany", _db.Scalar($"SELECT {_db.Q("Name")} FROM {_db.Q("Country")} WHERE {_db.Q("Code")} = @p0", "DE"));
+        Assert.Equal("Germany", _db.Scalar($"SELECT {_db.Q("Name")} FROM {_db.Q("Country")} WHERE {_db.Q("Code")} = {_db.P("p0")}", "DE"));
     }
 
     public sealed class Country

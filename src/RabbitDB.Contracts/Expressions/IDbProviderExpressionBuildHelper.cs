@@ -27,6 +27,8 @@ namespace RabbitDB.Contracts.Expressions
         /// <returns>
         /// The <see cref="string"/>.
         /// </returns>
+        string EscapeLike(string value);
+
         string FormatBoolean(bool value);
 
         /// <summary>
@@ -39,6 +41,8 @@ namespace RabbitDB.Contracts.Expressions
         /// The <see cref="string"/>.
         /// </returns>
         string Length(string column);
+
+        string Placeholder(int index);
 
         /// <summary>
         /// The substring.

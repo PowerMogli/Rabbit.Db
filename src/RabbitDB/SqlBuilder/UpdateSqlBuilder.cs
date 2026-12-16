@@ -84,7 +84,7 @@ namespace RabbitDB.SqlBuilder
             updateStatement += string.Join(
                 ", ",
                 _arguments.Where(kvp => !TableInfo.DbTable.SkipWhile(TableInfo.ResolveColumnName(kvp.Key)))
-                          .Select(kvp => $"{SqlDialect.SqlCharacters.EscapeName(TableInfo.ResolveColumnName(kvp.Key))} = @{kvp.Key}"));
+                          .Select(kvp => $"{SqlDialect.SqlCharacters.EscapeName(TableInfo.ResolveColumnName(kvp.Key))} = {SqlDialect.SqlCharacters.PlaceholderPrefix}{kvp.Key}"));
 
             updateStatement += AppendPrimaryKeys();
 

@@ -121,7 +121,7 @@ public sealed class CrudTests
         int[] ids;
         using (DbSession session = _db.NewSession())
         {
-            ids = session.GetEntitySet<Customer>($"SELECT * FROM {_db.Q("Customer")} WHERE {_db.Q("Age")} > @0", 35)
+            ids = session.GetEntitySet<Customer>($"SELECT * FROM {_db.Q("Customer")} WHERE {_db.Q("Age")} > {_db.P("0")}", 35)
                          .Select(customer => customer.Id)
                          .ToArray();
         }
@@ -162,7 +162,7 @@ public sealed class CrudTests
         }
 
         Assert.Equal("Annabel", _db.CustomerName(id));
-        Assert.Equal(31, Convert.ToInt32(_db.Scalar($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @p0", id)));
+        Assert.Equal(31, Convert.ToInt32(_db.Scalar($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("p0")}", id)));
     }
 
     [Fact]
@@ -201,8 +201,8 @@ public sealed class CrudTests
         int age;
         using (DbSession session = _db.NewSession())
         {
-            session.ExecuteCommand($"UPDATE {_db.Q("Customer")} SET {_db.Q("Age")} = @0 WHERE {_db.Q("Id")} = @1", 99, id);
-            age = session.GetScalarValue<int>($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = @0", id);
+            session.ExecuteCommand($"UPDATE {_db.Q("Customer")} SET {_db.Q("Age")} = {_db.P("0")} WHERE {_db.Q("Id")} = {_db.P("1")}", 99, id);
+            age = session.GetScalarValue<int>($"SELECT {_db.Q("Age")} FROM {_db.Q("Customer")} WHERE {_db.Q("Id")} = {_db.P("0")}", id);
         }
 
         Assert.Equal(99, age);

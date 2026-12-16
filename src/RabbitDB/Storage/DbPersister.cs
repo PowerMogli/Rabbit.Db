@@ -26,9 +26,9 @@ namespace RabbitDB.Storage
         #region Fields
 
         /// <summary>
-        /// The _db command executor.
+        /// The _db command executor: the dialect, which also knows how its engine returns a new autonumber value.
         /// </summary>
-        private readonly ICommandExecutor _dbCommandExecutor;
+        private readonly SqlDialect.SqlDialect _dbCommandExecutor;
 
         /// <summary>
         /// The sql dialect the statements are written in.
@@ -88,7 +88,7 @@ namespace RabbitDB.Storage
                 QueryParameterCollection.Create<TEntity>(
                     new EntityArgumentsReader().GetEntityArguments(entity, tableInfo, includePrimaryKeys: true));
 
-            var insertId = _dbCommandExecutor.ExecuteScalar<object>(new SqlQuery(insertStatement, arguments));
+            var insertId = _dbCommandExecutor.ExecuteInsert(new SqlQuery(insertStatement, arguments));
             tableInfo.SetAutoNumber(entity, insertId);
         }
 

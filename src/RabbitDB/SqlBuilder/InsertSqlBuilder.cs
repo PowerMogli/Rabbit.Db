@@ -57,7 +57,7 @@ namespace RabbitDB.SqlBuilder
 
             insertStatement.Append($"({string.Join(", ", TableInfo.Columns.SelectValidNonAutoNumberColumnNames(SqlDialect.SqlCharacters))})");
 
-            insertStatement.Append($" VALUES({string.Join(", ", TableInfo.Columns.SelectValidNonAutoNumberPrefixedColumnNames())})");
+            insertStatement.Append($" VALUES({string.Join(", ", TableInfo.Columns.SelectValidNonAutoNumberPrefixedColumnNames(SqlDialect.SqlCharacters))})");
 
             return string.Concat(insertStatement.ToString(), SqlDialect.ResolveScopeIdentity(TableInfo));
         }

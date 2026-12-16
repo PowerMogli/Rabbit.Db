@@ -55,9 +55,29 @@ namespace RabbitDB.SqlDialect
         public virtual string ParameterPrefix => "@";
 
         /// <summary>
+        ///     Gets the prefix of a parameter's placeholder in SQL text.
+        /// </summary>
+        public virtual string PlaceholderPrefix => "@";
+
+        /// <summary>
         ///     Gets the postgre sql characters.
         /// </summary>
         internal static SqlCharacters PostgreSqlCharacters => _postgresSqlCharacters ?? (_postgresSqlCharacters = new PostgresSqlCharacters());
+
+        /// <summary>
+        ///     Gets the SQLite characters: the defaults, double-quoted names and @ parameters.
+        /// </summary>
+        internal static SqlCharacters SqLiteCharacters { get; } = new SqlCharacters();
+
+        /// <summary>
+        ///     Gets the MySQL characters.
+        /// </summary>
+        internal static SqlCharacters MySqlCharacters { get; } = new MySqlCharacters();
+
+        /// <summary>
+        ///     Gets the Oracle characters.
+        /// </summary>
+        internal static SqlCharacters OracleCharacters { get; } = new OracleCharacters();
 
         /// <summary>
         ///     Gets the left delimiter character.
